@@ -1,0 +1,508 @@
+/**
+ * TT-System Data Module
+ * 状態管理・データモデル・計算エンジン
+ */
+window.TT = window.TT || {};
+
+TT.Data = (function () {
+  'use strict';
+
+  // --- イベントバス ---
+  const _listeners = {};
+
+  function on(event, fn) {
+    (_listeners[event] = _listeners[event] || []).push(fn);
+  }
+
+  function emit(event, payload) {
+    (_listeners[event] || []).forEach(fn => fn(payload));
+  }
+
+  // --- デフォルト設定 ---
+  const DEFAULT_SETTINGS = {
+    venues: ['\u30e1\u30a4\u30f3', '\u30b5\u30d6', '\u30d1\u30ec'],
+    slotDuration: 5,
+    startTime: '9:00',
+    endTime: '22:00',
+    thresholds: { '1>2': 60, '2>3': 60 },
+    tagVisibility: {
+      block: true,
+      region: true,
+      members: true,
+      judging: false,
+      parade: false,
+      note: true
+    }
+  };
+
+  // --- アプリケーション状態 ---
+  let state = {
+    settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    teams: [],
+    timetable: {},      // { "9:00": { 0: "team_id"|"特殊名", 1: null, 2: null } }
+    waitingArea: {},     // { venueIdx: [teamId, ...] } 会場別待機エリア
+    specialEvents: []    // 特殊イベント名のリスト
+  };
+
+  // --- ユーティリティ: 時間操作 ---
+
+  /** "H:MM" or "HH:MM" を分に変換 */
+  function timeToMinutes(timeStr) {
+    if (!timeStr || timeStr === '-') return null;
+    const parts = timeStr.trim().split(':');
+    if (parts.length !== 2) return null;
+    return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+  }
+
+  /** 分を "H:MM" に変換 */
+  function minutesToTime(mins) {
+    if (mins == null) return '-';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h + ':' + String(m).padStart(2, '0');
+  }
+
+  /** 2つの時間文字列の差分（分）を計算 */
+  function timeDiffMinutes(t1, t2) {
+    const m1 = timeToMinutes(t1);
+    const m2 = timeToMinutes(t2);
+    if (m1 == null || m2 == null) return null;
+    return Math.abs(m2 - m1);
+  }
+
+  // --- タイムスロット生成 ---
+  function generateTimeSlots() {
+    const start = timeToMinutes(state.settings.startTime);
+    const end = timeToMinutes(state.settings.endTime);
+    const step = state.settings.slotDuration;
+    const slots = [];
+    for (let m = start; m <= end; m += step) {
+      slots.push(minutesToTime(m));
+    }
+    return slots;
+  }
+
+  // --- チーム管理 ---
+  let _teamIdCounter = 0;
+
+  function createTeam(data) {
+    _teamIdCounter++;
+    return {
+      id: 'team_' + _teamIdCounter,
+      name: data.name || '',
+      block: data.block || '',
+      region: data.region || '',
+      mainJudging: data.mainJudging || '',
+      parade: data.parade || '',
+      sub: data.sub || '',
+      memberCount: parseInt(data.memberCount, 10) || 0,
+      note: data.note || '',
+      // 以下はTTから計算される
+      slots: {},    // { venueIndex: timeString }
+      intervals: {} // { "1>2": minutes, "2>3": minutes }
+    };
+  }
+
+  function getTeamById(id) {
+    return state.teams.find(t => t.id === id) || null;
+  }
+
+  function getTeamByName(name) {
+    if (!name) return null;
+    return state.teams.find(t => t.name === name) || null;
+  }
+
+  /** チームが指定会場に参加するかどうか */
+  function getVenueParticipation(team, venueIdx) {
+    if (venueIdx === 0) return true; // メイン: 全チーム
+    if (venueIdx === 1) { // サブ
+      return !team.sub || team.sub.includes('\u53c2\u52a0');
+    }
+    if (venueIdx === 2) { // パレ
+      return team.parade && !team.parade.includes('\u53c2\u52a0\u3057\u306a\u3044');
+    }
+    return true;
+  }
+
+  // --- タイムテーブル操作 ---
+
+  /** TTにカードを配置 */
+  function placeCard(time, venueIdx, content) {
+    if (!state.timetable[time]) {
+      state.timetable[time] = {};
+    }
+    state.timetable[time][venueIdx] = content;
+  }
+
+  /** TTからカードを除去 */
+  function removeCard(time, venueIdx) {
+    if (state.timetable[time]) {
+      state.timetable[time][venueIdx] = null;
+    }
+  }
+
+  /** TTの特定セルの内容を取得 */
+  function getCard(time, venueIdx) {
+    if (!state.timetable[time]) return null;
+    return state.timetable[time][venueIdx] || null;
+  }
+
+  /** カードがチームかどうか */
+  function isTeamCard(content) {
+    return content && content.startsWith('team_');
+  }
+
+  /** チームIDからTT上の位置を検索 */
+  function findTeamPosition(teamId) {
+    for (const time of Object.keys(state.timetable)) {
+      const row = state.timetable[time];
+      for (const vi of Object.keys(row)) {
+        if (row[vi] === teamId) {
+          return { time, venueIdx: parseInt(vi, 10) };
+        }
+      }
+    }
+    return null;
+  }
+
+  /** 特殊イベント名からTT上の位置(複数可)を検索 */
+  function findSpecialPositions(name) {
+    const positions = [];
+    for (const time of Object.keys(state.timetable)) {
+      const row = state.timetable[time];
+      for (const vi of Object.keys(row)) {
+        if (row[vi] === name && !isTeamCard(name)) {
+          positions.push({ time, venueIdx: parseInt(vi, 10) });
+        }
+      }
+    }
+    return positions;
+  }
+
+  /** 2つのセルの内容を入れ替え */
+  function swapCards(time1, vi1, time2, vi2) {
+    const card1 = getCard(time1, vi1);
+    const card2 = getCard(time2, vi2);
+    placeCard(time1, vi1, card2);
+    placeCard(time2, vi2, card1);
+  }
+
+  /** カードを移動（元の場所をクリアして新しい場所に配置） */
+  function moveCard(fromTime, fromVi, toTime, toVi) {
+    const existing = getCard(toTime, toVi);
+    const moving = getCard(fromTime, fromVi);
+
+    if (existing) {
+      // 入れ替え
+      swapCards(fromTime, fromVi, toTime, toVi);
+    } else {
+      // 単純移動
+      placeCard(toTime, toVi, moving);
+      removeCard(fromTime, fromVi);
+    }
+    recalcAllTeams();
+    emit('timetable-changed');
+  }
+
+  /** 待機エリアからTTへ移動（同一会場のみ） */
+  function moveFromWaiting(teamId, toTime, toVi) {
+    const existing = getCard(toTime, toVi);
+    if (existing) {
+      // 入れ替え：既存を同一会場のwaitingへ
+      if (isTeamCard(existing)) {
+        if (!state.waitingArea[toVi]) state.waitingArea[toVi] = [];
+        state.waitingArea[toVi].push(existing);
+      }
+    }
+    // 同一会場のwaitingから除去
+    if (state.waitingArea[toVi]) {
+      state.waitingArea[toVi] = state.waitingArea[toVi].filter(id => id !== teamId);
+    }
+    placeCard(toTime, toVi, teamId);
+    recalcAllTeams();
+    emit('timetable-changed');
+  }
+
+  /** TTから待機エリアへ移動（同一会場の待機エリアへ） */
+  function moveToWaiting(time, venueIdx) {
+    const content = getCard(time, venueIdx);
+    if (content && isTeamCard(content)) {
+      if (!state.waitingArea[venueIdx]) state.waitingArea[venueIdx] = [];
+      state.waitingArea[venueIdx].push(content);
+      removeCard(time, venueIdx);
+      recalcAllTeams();
+      emit('timetable-changed');
+    }
+  }
+
+  /** 特殊イベントをTT内で移動（同一会場のみ） */
+  function moveSpecial(fromTime, fromVi, toTime, toVi) {
+    if (fromVi !== toVi) return; // 会場間移動禁止
+    moveCard(fromTime, fromVi, toTime, toVi);
+  }
+
+  /** 複数カードを一括移動（同一会場内のみ） */
+  function moveMultipleCards(moves, venueIdx) {
+    // moves = [{ fromTime, toTime }]
+    // 1. Collect all content
+    const contents = moves.map(m => ({
+      from: m.fromTime,
+      to: m.toTime,
+      content: getCard(m.fromTime, venueIdx)
+    }));
+    // 2. Clear all source positions
+    contents.forEach(c => removeCard(c.from, venueIdx));
+    // 3. Place at new positions
+    contents.forEach(c => {
+      if (c.content) placeCard(c.to, venueIdx, c.content);
+    });
+    recalcAllTeams();
+    emit('timetable-changed');
+  }
+
+  /** 複数カードを一括で待機エリアへ */
+  function moveMultipleToWaiting(times, venueIdx) {
+    if (!state.waitingArea[venueIdx]) state.waitingArea[venueIdx] = [];
+    times.forEach(time => {
+      const content = getCard(time, venueIdx);
+      if (content && isTeamCard(content)) {
+        state.waitingArea[venueIdx].push(content);
+        removeCard(time, venueIdx);
+      }
+    });
+    recalcAllTeams();
+    emit('timetable-changed');
+  }
+
+  /** 複数カードを待機エリアからTTへ一括配置 */
+  function moveMultipleFromWaiting(teamIds, targetTimes, venueIdx) {
+    if (!state.waitingArea[venueIdx]) return;
+    teamIds.forEach((teamId, i) => {
+      if (i < targetTimes.length) {
+        state.waitingArea[venueIdx] = state.waitingArea[venueIdx].filter(id => id !== teamId);
+        placeCard(targetTimes[i], venueIdx, teamId);
+      }
+    });
+    recalcAllTeams();
+    emit('timetable-changed');
+  }
+
+  // --- 計算エンジン ---
+
+  /** 1チームの出演時間と間隔を再計算 */
+  function recalcTeam(team) {
+    team.slots = {};
+    // TT上でこのチームの全出演を探す
+    const appearances = [];
+    for (const time of Object.keys(state.timetable)) {
+      const row = state.timetable[time];
+      for (const vi of Object.keys(row)) {
+        if (row[vi] === team.id) {
+          const venueIdx = parseInt(vi, 10);
+          team.slots[venueIdx] = time;
+          appearances.push({ venueIdx, time, minutes: timeToMinutes(time) });
+        }
+      }
+    }
+
+    // 時間順ソート
+    appearances.sort((a, b) => a.minutes - b.minutes);
+
+    // 間隔計算
+    team.intervals = {};
+    if (appearances.length >= 2) {
+      team.intervals['1>2'] = appearances[1].minutes - appearances[0].minutes;
+    }
+    if (appearances.length >= 3) {
+      team.intervals['2>3'] = appearances[2].minutes - appearances[1].minutes;
+    }
+  }
+
+  /** 全チームの出演時間と間隔を再計算 */
+  function recalcAllTeams() {
+    state.teams.forEach(recalcTeam);
+  }
+
+  /** 閾値チェック: 違反しているチームIDのリストを返す */
+  function getThresholdViolations() {
+    const violations = [];
+    const th = state.settings.thresholds;
+    state.teams.forEach(team => {
+      const v = {};
+      if (team.intervals['1>2'] != null && team.intervals['1>2'] < th['1>2']) {
+        v['1>2'] = true;
+      }
+      if (team.intervals['2>3'] != null && team.intervals['2>3'] < th['2>3']) {
+        v['2>3'] = true;
+      }
+      if (v['1>2'] || v['2>3']) {
+        violations.push({ teamId: team.id, ...v });
+      }
+    });
+    return violations;
+  }
+
+  // --- データ読み込み ---
+
+  /** DatabaseのCSVデータを読み込み */
+  function loadDatabase(rows) {
+    _teamIdCounter = 0;
+    state.teams = [];
+    state.waitingArea = {};
+
+    rows.forEach(row => {
+      // ヘッダー列名の取得（柔軟に対応）
+      const name = row['\u30c1\u30fc\u30e0\u540d'] || row['name'] || '';
+      if (!name) return;
+
+      const team = createTeam({
+        name: name.trim(),
+        block: (row['\u30d6\u30ed\u30c3\u30af'] || row['block'] || '').trim(),
+        region: (row['\u5730\u57df'] || row['region'] || '').trim(),
+        mainJudging: (row['\u30e1\u30a4\u30f3\u5be9\u67fb'] || row['mainJudging'] || '').trim(),
+        parade: (row['\u30d1\u30ec\u30fc\u30c9'] || row['parade'] || '').trim(),
+        sub: (row['\u30b5\u30d6'] || row['sub'] || '').trim(),
+        memberCount: row['\u4eba\u6570'] || row['memberCount'] || 0,
+        note: (row['TT\u914d\u616e\u9805\u76ee'] || row['note'] || '').trim()
+      });
+      state.teams.push(team);
+    });
+
+    emit('database-loaded');
+  }
+
+  /** TTのCSVデータを読み込み */
+  function loadTimetable(rows, venueNames) {
+    state.timetable = {};
+
+    // 会場名の更新（CSVヘッダーから検出）
+    if (venueNames && venueNames.length > 0) {
+      state.settings.venues = venueNames;
+    }
+
+    rows.forEach(row => {
+      // 最初の列（または空列の前）が時間
+      const values = Object.values(row);
+      const keys = Object.keys(row);
+
+      // tt-sample.csvの構造: 時間, メイン会場名, 時間, サブ会場名, 時間, パレ会場名
+      // keys[0] = 最初の空名（時間列）, keys[1] = メイン, keys[2] = 空名2(時間), keys[3] = サブ ...
+      // Papa Parseのヘッダー処理に依存するので、生の行データから処理する方が安全
+
+      // ここではheader: falseで読み込まれた前提
+      // row = [時間, チーム名/空, 時間, チーム名/空, 時間, チーム名/空]
+    });
+
+    // TTの読み込みは import-export.js で行うため、ここでは低レベルAPI提供
+    emit('timetable-loaded');
+  }
+
+  /** TTデータを直接セット（import-export.jsから呼ばれる） */
+  function setTimetable(ttData) {
+    state.timetable = ttData;
+    recalcAllTeams();
+    emit('timetable-loaded');
+  }
+
+  // --- 永続化 ---
+  const STORAGE_KEY = 'tt-system-state';
+
+  function saveToStorage() {
+    try {
+      const data = {
+        settings: state.settings,
+        teams: state.teams,
+        timetable: state.timetable,
+        waitingArea: state.waitingArea,
+        _teamIdCounter: _teamIdCounter
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Failed to save state:', e);
+    }
+  }
+
+  function loadFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+      state.teams = data.teams || [];
+      state.timetable = data.timetable || {};
+      state.waitingArea = data.waitingArea || {};
+      _teamIdCounter = data._teamIdCounter || state.teams.length;
+      recalcAllTeams();
+      return true;
+    } catch (e) {
+      console.warn('Failed to load state:', e);
+      return false;
+    }
+  }
+
+  function clearStorage() {
+    localStorage.removeItem(STORAGE_KEY);
+    state = {
+      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      teams: [],
+      timetable: {},
+      waitingArea: {},
+      specialEvents: []
+    };
+    _teamIdCounter = 0;
+    emit('state-cleared');
+  }
+
+  // --- 統計 ---
+  function getStats() {
+    const totalTeams = state.teams.length;
+    let placedCount = 0;
+    state.teams.forEach(t => {
+      if (Object.keys(t.slots).length > 0) placedCount++;
+    });
+    const violations = getThresholdViolations();
+    let waitingCount = 0;
+    Object.values(state.waitingArea).forEach(arr => {
+      if (Array.isArray(arr)) waitingCount += arr.length;
+    });
+    return {
+      totalTeams,
+      placedCount,
+      waitingCount,
+      violationCount: violations.length
+    };
+  }
+
+  // --- Public API ---
+  return {
+    // イベント
+    on, emit,
+    // 状態
+    get state() { return state; },
+    get settings() { return state.settings; },
+    get teams() { return state.teams; },
+    get timetable() { return state.timetable; },
+    get waitingArea() { return state.waitingArea; },
+    // ユーティリティ
+    timeToMinutes, minutesToTime, timeDiffMinutes,
+    generateTimeSlots,
+    // チーム
+    createTeam, getTeamById, getTeamByName,
+    // タイムテーブル
+    placeCard, removeCard, getCard, isTeamCard,
+    findTeamPosition, findSpecialPositions,
+    swapCards, moveCard, moveFromWaiting, moveToWaiting, moveSpecial,
+    moveMultipleCards, moveMultipleToWaiting, moveMultipleFromWaiting,
+    getVenueParticipation,
+    // 計算
+    recalcTeam, recalcAllTeams, getThresholdViolations,
+    // データ
+    loadDatabase, setTimetable,
+    // 永続化
+    saveToStorage, loadFromStorage, clearStorage,
+    // 統計
+    getStats,
+    // 定数
+    DEFAULT_SETTINGS
+  };
+})();
