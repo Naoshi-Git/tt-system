@@ -627,9 +627,17 @@ html, body {
 .db-table .cell-team-name {
   font-weight: 500;
   color: var(--text-primary);
-  max-width: 180px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.db-table .cell-note {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 /* --- Status Bar --- */

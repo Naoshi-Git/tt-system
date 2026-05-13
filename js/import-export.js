@@ -164,7 +164,7 @@ TT.ImportExport = (function () {
     const header = [
       '\u30c1\u30fc\u30e0\u540d', '\u30d6\u30ed\u30c3\u30af', '\u5730\u57df',
       '\u30e1\u30a4\u30f3\u5be9\u67fb', '\u30d1\u30ec\u30fc\u30c9', '\u30b5\u30d6', '\u4eba\u6570',
-      ...venues, '1>2', '2>3', 'TT\u914d\u616e\u9805\u76ee'
+      ...venues, '1>2', '2>3', 'TT\u914d\u616e\u9805\u76ee', '\u5099\u8003'
     ];
 
     const rows = Data.teams.map(team => {
@@ -175,7 +175,8 @@ TT.ImportExport = (function () {
         ...slotTimes,
         team.intervals['1>2'] != null ? Data.minutesToTime(team.intervals['1>2']) : '',
         team.intervals['2>3'] != null ? Data.minutesToTime(team.intervals['2>3']) : '',
-        team.note
+        team.note,
+        team.remarks
       ];
     });
 
@@ -256,7 +257,7 @@ TT.ImportExport = (function () {
     const header = [
       '\u30c1\u30fc\u30e0\u540d', '\u30d6\u30ed\u30c3\u30af', '\u5730\u57df',
       '\u30e1\u30a4\u30f3\u5be9\u67fb', '\u30d1\u30ec\u30fc\u30c9', '\u30b5\u30d6',
-      '\u4eba\u6570', 'TT\u914d\u616e\u9805\u76ee'
+      '\u4eba\u6570', 'TT\u914d\u616e\u9805\u76ee', '\u5099\u8003'
     ];
     const csv = Papa.unparse({ fields: header, data: [] });
     downloadFile(csv, 'database_template.csv', 'text/csv;charset=utf-8');

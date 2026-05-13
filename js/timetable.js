@@ -122,15 +122,11 @@ TT.Timetable = (function () {
         tagsEl.appendChild(buildTag(team.region.split('.')[1] || team.region, 'tag-region-' + rn));
       }
       if (vis.members && team.memberCount) tagsEl.appendChild(buildTag(team.memberCount + '\u4eba', 'tag-members'));
-      if (vis.judging) {
-        const j = team.mainJudging.includes('\u5e0c\u671b\u3059\u308b');
-        tagsEl.appendChild(buildTag(j ? '\u5be9\u67fb' : '\u5be9\u67fb\u306a\u3057', j ? 'tag-judge-yes' : 'tag-judge-no'));
+      if (vis.judging && team.mainJudging) {
+        tagsEl.insertAdjacentHTML('beforeend', Data.buildDynamicTag(team.mainJudging));
       }
-      if (vis.parade) {
-        let pc = 'tag-parade-none', pt = '\u30d1\u30ec\u306a\u3057';
-        if (team.parade.includes('\u5be9\u67fb\u3042\u308a')) { pc = 'tag-parade-judge'; pt = '\u30d1\u30ec(\u5be9\u67fb)'; }
-        else if (team.parade.includes('\u5be9\u67fb\u306a\u3057')) { pc = 'tag-parade-no-judge'; pt = '\u30d1\u30ec'; }
-        tagsEl.appendChild(buildTag(pt, pc));
+      if (vis.parade && team.parade) {
+        tagsEl.insertAdjacentHTML('beforeend', Data.buildDynamicTag(team.parade));
       }
       if (tagsEl.children.length > 0) card.appendChild(tagsEl);
 
@@ -140,6 +136,14 @@ TT.Timetable = (function () {
         noteEl.textContent = '\u{1f4dd} ' + team.note;
         noteEl.title = team.note;
         card.appendChild(noteEl);
+      }
+      if (vis.remarks && team.remarks) {
+        const remEl = document.createElement('div');
+        remEl.className = 'card-note';
+        remEl.style.color = 'var(--text-secondary)';
+        remEl.textContent = '\u5099\u8003: ' + team.remarks;
+        remEl.title = team.remarks;
+        card.appendChild(remEl);
       }
     } else {
       card.classList.add('special');
@@ -193,9 +197,26 @@ TT.Timetable = (function () {
         card.appendChild(nm);
         const tg = document.createElement('div');
         tg.className = 'card-tags';
-        if (team.block) tg.appendChild(buildTag(team.block, getBlockClass(team.block)));
-        if (team.memberCount) tg.appendChild(buildTag(team.memberCount + '\u4eba', 'tag-members'));
+        const vis = Data.settings.tagVisibility;
+        if (vis.block && team.block) tg.appendChild(buildTag(team.block, getBlockClass(team.block)));
+        if (vis.members && team.memberCount) tg.appendChild(buildTag(team.memberCount + '\u4eba', 'tag-members'));
+        if (vis.judging && team.mainJudging) tg.insertAdjacentHTML('beforeend', Data.buildDynamicTag(team.mainJudging));
+        if (vis.parade && team.parade) tg.insertAdjacentHTML('beforeend', Data.buildDynamicTag(team.parade));
         if (tg.children.length > 0) card.appendChild(tg);
+        
+        if (vis.note && team.note) {
+          const noteEl = document.createElement('div');
+          noteEl.className = 'card-note';
+          noteEl.textContent = '\u{1f4dd} ' + team.note;
+          card.appendChild(noteEl);
+        }
+        if (vis.remarks && team.remarks) {
+          const remEl = document.createElement('div');
+          remEl.className = 'card-note';
+          remEl.style.color = 'var(--text-secondary)';
+          remEl.textContent = '\u5099\u8003: ' + team.remarks;
+          card.appendChild(remEl);
+        }
         card.addEventListener('dragstart', onCardDragStart);
         card.addEventListener('dragend', onCardDragEnd);
         card.addEventListener('click', onCardClick);

@@ -41,6 +41,7 @@ TT.Settings = (function () {
     document.getElementById('set-tag-judging').checked = s.tagVisibility.judging;
     document.getElementById('set-tag-parade').checked = s.tagVisibility.parade;
     document.getElementById('set-tag-note').checked = s.tagVisibility.note;
+    document.getElementById('set-tag-remarks').checked = s.tagVisibility.remarks;
 
     document.getElementById('settings-overlay').classList.add('active');
   }
@@ -65,6 +66,7 @@ TT.Settings = (function () {
     s.tagVisibility.judging = document.getElementById('set-tag-judging').checked;
     s.tagVisibility.parade = document.getElementById('set-tag-parade').checked;
     s.tagVisibility.note = document.getElementById('set-tag-note').checked;
+    s.tagVisibility.remarks = document.getElementById('set-tag-remarks').checked;
 
     Data.saveToStorage();
     closeModal();

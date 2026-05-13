@@ -31,7 +31,8 @@ TT.Data = (function () {
       members: true,
       judging: false,
       parade: false,
-      note: true
+      note: true,
+      remarks: false
     }
   };
 
@@ -70,6 +71,24 @@ TT.Data = (function () {
     return Math.abs(m2 - m1);
   }
 
+  /** 文字列から動的にタグHTMLを生成 */
+  function buildDynamicTag(text) {
+    if (!text || text === '-') return '-';
+    // escape HTML
+    const d = document.createElement('div');
+    d.textContent = text;
+    const escaped = d.innerHTML;
+
+    const hash = Array.from(text).reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const hue = hash % 360;
+    const saturation = 60 + (hash % 20);
+    const lightness = 40 + (hash % 10);
+    const style = `background-color: hsla(${hue}, ${saturation}%, ${lightness}%, 0.15); color: hsl(${hue}, ${saturation}%, ${lightness + 20}%); border: 1px solid hsla(${hue}, ${saturation}%, ${lightness}%, 0.3);`;
+    
+    return `<span class="tag" style="${style}">${escaped}</span>`;
+  }
+
+
   // --- タイムスロット生成 ---
   function generateTimeSlots() {
     const start = timeToMinutes(state.settings.startTime);
@@ -97,6 +116,7 @@ TT.Data = (function () {
       sub: data.sub || '',
       memberCount: parseInt(data.memberCount, 10) || 0,
       note: data.note || '',
+      remarks: data.remarks || '',
       // 以下はTTから計算される
       slots: {},    // { venueIndex: timeString }
       intervals: {} // { "1>2": minutes, "2>3": minutes }
@@ -363,7 +383,8 @@ TT.Data = (function () {
         parade: (row['\u30d1\u30ec\u30fc\u30c9'] || row['parade'] || '').trim(),
         sub: (row['\u30b5\u30d6'] || row['sub'] || '').trim(),
         memberCount: row['\u4eba\u6570'] || row['memberCount'] || 0,
-        note: (row['TT\u914d\u616e\u9805\u76ee'] || row['note'] || '').trim()
+        note: (row['TT\u914d\u616e\u9805\u76ee'] || row['note'] || '').trim(),
+        remarks: (row['\u5099\u8003'] || row['remarks'] || '').trim()
       });
       state.teams.push(team);
     });
@@ -485,7 +506,7 @@ TT.Data = (function () {
     get waitingArea() { return state.waitingArea; },
     // ユーティリティ
     timeToMinutes, minutesToTime, timeDiffMinutes,
-    generateTimeSlots,
+    generateTimeSlots, buildDynamicTag,
     // チーム
     createTeam, getTeamById, getTeamByName,
     // タイムテーブル
