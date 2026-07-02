@@ -147,12 +147,15 @@ function loadCache() {
  * @param {boolean} reload - 画面をリロードするかどうか
  */
 function resetToDefault(reload = true) {
-    state.teams = DEFAULT_TEAMS.split('\n').map(t => t.trim()).filter(t => t !== '');
+    // 既存の入力チーム名はキープする
+    const currentTeams = state.teams && state.teams.length > 0 ? state.teams : DEFAULT_TEAMS.split('\n').map(t => t.trim()).filter(t => t !== '');
+    
+    state.teams = currentTeams;
     state.selections = {};
     state.startTime = '17:45';
     state.interval = 5;
     state.finaleOrder = [];
-    state.prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES)); // ディープコピー
+    state.prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES)); // value は空文字列で初期化されます
 
     saveToCacheImmediate();
 
@@ -389,6 +392,7 @@ function renderModalResults(query = '') {
         }
     });
 
+    // 3. 「クリア（未選択にする）」オプションを先頭に追加
     const clearLi = document.createElement('li');
     clearLi.textContent = '-- 選択をクリア --';
     clearLi.style.color = 'var(--danger-color)';
@@ -396,7 +400,10 @@ function renderModalResults(query = '') {
     clearLi.addEventListener('click', () => selectTeam(''));
     listContainer.appendChild(clearLi);
 
-    const filteredTeams = state.teams.filter(team => 
+    // 4. クエリでチーム名を絞り込み
+    // 賞の割り当てターゲットの場合は、選択肢をフィナーレ進出チームのみに制限する
+    const sourceTeams = currentTargetId && currentTargetId.startsWith('prize-') ? state.finaleOrder : state.teams;
+    const filteredTeams = sourceTeams.filter(team => 
         team.toLowerCase().includes(query)
     );
 
@@ -530,13 +537,33 @@ function updateFinaleOrderList() {
         return;
     }
 
+    let [hours, minutes] = state.startTime.split(':').map(Number);
+
     state.finaleOrder.forEach((teamName, index) => {
+        // 開始時間フォーマット
+        const hhStart = String(hours).padStart(2, '0');
+        const mmStart = String(minutes).padStart(2, '0');
+        
+        // 終了時間の計算
+        let endHours = hours;
+        let endMinutes = minutes + state.interval;
+        if (endMinutes >= 60) {
+            endHours += Math.floor(endMinutes / 60);
+            endMinutes = endMinutes % 60;
+            endHours = endHours % 24;
+        }
+        const hhEnd = String(endHours).padStart(2, '0');
+        const mmEnd = String(endMinutes).padStart(2, '0');
+        
+        const timeRangeText = `${hhStart}:${mmStart}~${hhEnd}:${mmEnd}`;
+
         const li = document.createElement('li');
         li.className = 'order-item';
         
         li.innerHTML = `
             <div class="order-item-main">
                 <span class="order-item-num">${getCircledNumber(index + 1)}</span>
+                <span class="order-item-time" style="font-family: monospace; font-weight: 500; color: var(--color-text-muted); margin-right: 8px;">[${timeRangeText}]</span>
                 <span class="order-item-name" title="${teamName}">${teamName} 様</span>
             </div>
             <div class="reorder-actions">
@@ -544,6 +571,10 @@ function updateFinaleOrderList() {
                 <button type="button" class="reorder-btn btn-down" data-index="${index}" aria-label="下へ移動" ${index === state.finaleOrder.length - 1 ? 'disabled' : ''}>▼</button>
             </div>
         `;
+
+        // 時刻を進める
+        hours = endHours;
+        minutes = endMinutes;
 
         li.querySelector('.btn-up').addEventListener('click', (e) => {
             const idx = parseInt(e.target.dataset.index, 10);
@@ -702,10 +733,10 @@ function generateOutputText() {
         textParts.push(`【${blockName}】`);
         
         const s1 = state.selections[`special-${blockKey}-1`];
-        if (s1) textParts.push(`1位 ${s1} 様`);
+        if (s1) textParts.push(`${s1} 様`);
         
         const s2 = state.selections[`special-${blockKey}-2`];
-        if (s2) textParts.push(`2位 ${s2} 様`);
+        if (s2) textParts.push(`${s2} 様`);
         
         textParts.push('');
     });
