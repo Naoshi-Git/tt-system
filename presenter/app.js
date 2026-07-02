@@ -348,6 +348,7 @@ function openSearchModal(btnEl) {
 
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden'; // 背面スクロールロック
     searchInput.value = '';
     document.getElementById('modal-clear-search-btn').style.display = 'none';
     
@@ -362,6 +363,7 @@ function closeSearchModal() {
     const modal = document.getElementById('search-modal');
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = ''; // 背面スクロールロック解除
     currentTargetId = null;
 }
 
@@ -380,17 +382,25 @@ function renderModalResults(query = '') {
         }
     });
 
+    // 2. 重複防止判定用のセットをターゲットタイプに応じて分離して取得
     const allSelectedValues = new Set();
-    Object.keys(state.selections).forEach(key => {
-        if (key !== currentTargetId && state.selections[key]) {
-            allSelectedValues.add(state.selections[key]);
-        }
-    });
-    state.prizes.forEach(p => {
-        if (p.id !== currentTargetId && p.value) {
-            allSelectedValues.add(p.value);
-        }
-    });
+    if (currentTargetId && currentTargetId.startsWith('prize-')) {
+        // 【アワード選択の場合】
+        // 他のアワード（賞）で既に選択されているチームのみを重複としてロックする
+        state.prizes.forEach(p => {
+            if (p.id !== currentTargetId && p.value) {
+                allSelectedValues.add(p.value);
+            }
+        });
+    } else {
+        // 【ブロック選択の場合】
+        // 他のブロック選択スロットで既に選ばれているチームのみを重複としてロックする
+        Object.keys(state.selections).forEach(key => {
+            if (key !== currentTargetId && state.selections[key]) {
+                allSelectedValues.add(state.selections[key]);
+            }
+        });
+    }
 
     // 3. 「クリア（未選択にする）」オプションを先頭に追加
     const clearLi = document.createElement('li');
