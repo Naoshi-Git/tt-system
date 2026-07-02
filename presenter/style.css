@@ -1,0 +1,852 @@
+/* ==========================================================================
+   Design Tokens & Root Variables
+   ========================================================================== */
+:root {
+    --bg-app: #0b0f19;
+    --bg-card: #151c2c;
+    --bg-input: #1e293b;
+    --bg-input-focus: #2d3748;
+    
+    --color-text-main: #f8fafc;
+    --color-text-muted: #94a3b8;
+    --color-text-dim: #64748b;
+    
+    --primary-grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+    --primary-solid: #8b5cf6;
+    --primary-glow: rgba(139, 92, 246, 0.4);
+    
+    --success-color: #10b981;
+    --danger-color: #ef4444;
+    --danger-glow: rgba(239, 68, 68, 0.3);
+    
+    --border-color: rgba(255, 255, 255, 0.08);
+    --border-color-active: rgba(139, 92, 246, 0.4);
+    
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    
+    --font-sans: 'Inter', 'Noto Sans JP', sans-serif;
+    --font-display: 'Outfit', 'Inter', sans-serif;
+    
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    
+    --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==========================================================================
+   Base Styles & Reset
+   ========================================================================== */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background-color: var(--bg-app);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+    padding-bottom: var(--safe-area-bottom);
+}
+
+/* アプリケーションコンテナ */
+.app-container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================================================
+   Header Component
+   ========================================================================== */
+.app-header {
+    text-align: center;
+    margin-bottom: 24px;
+    padding: 16px 0;
+}
+
+.brand-title {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    font-weight: 800;
+    background: var(--primary-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+}
+
+.brand-subtitle {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   Layout (Responsive 2-Column)
+   ========================================================================== */
+.main-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .main-layout {
+        grid-template-columns: 1.2fr 0.8fr;
+    }
+}
+
+/* ==========================================================================
+   Accordion UI (Inputs Panel)
+   ========================================================================== */
+.input-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.accordion-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    transition: var(--transition-smooth);
+}
+
+.accordion-item.active {
+    border-color: var(--border-color-active);
+    box-shadow: 0 4px 24px rgba(139, 92, 246, 0.15);
+}
+
+.accordion-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    padding: 18px 20px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    outline: none;
+}
+
+.step-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-input);
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-right: 14px;
+    font-family: var(--font-display);
+    transition: var(--transition-smooth);
+}
+
+.accordion-item.active .step-badge {
+    background: var(--primary-grad);
+    color: #fff;
+    box-shadow: 0 0 12px var(--primary-glow);
+}
+
+.step-title {
+    color: var(--color-text-main);
+    font-size: 1.05rem;
+    font-weight: 600;
+    flex-grow: 1;
+}
+
+.accordion-icon {
+    width: 24px;
+    height: 24px;
+    position: relative;
+    transition: var(--transition-smooth);
+}
+
+.accordion-icon::before,
+.accordion-icon::after {
+    content: '';
+    position: absolute;
+    background-color: var(--color-text-muted);
+    transition: var(--transition-smooth);
+}
+
+/* プラス・マイナスのアニメーション */
+.accordion-icon::before {
+    top: 11px;
+    left: 4px;
+    width: 16px;
+    height: 2px;
+}
+
+.accordion-icon::after {
+    top: 4px;
+    left: 11px;
+    width: 2px;
+    height: 16px;
+}
+
+.accordion-item.active .accordion-icon {
+    transform: rotate(135deg);
+}
+
+.accordion-item.active .accordion-icon::before,
+.accordion-item.active .accordion-icon::after {
+    background-color: var(--color-text-main);
+}
+
+/* アコーディオンコンテンツ */
+.accordion-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: var(--transition-smooth);
+    opacity: 0;
+    padding: 0 20px;
+}
+
+.accordion-item.active .accordion-content {
+    max-height: 3000px; /* 十分な大きさに設定 */
+    padding-bottom: 24px;
+    opacity: 1;
+}
+
+.helper-text {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   Form Fields & Controls
+   ========================================================================== */
+textarea {
+    width: 100%;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    padding: 14px;
+    resize: vertical;
+    outline: none;
+    transition: var(--transition-smooth);
+}
+
+textarea:focus {
+    border-color: var(--primary-solid);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+    background-color: var(--bg-input-focus);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    letter-spacing: 0.03em;
+}
+
+/* モバイル向けカスタムセレクトボタン (タップターゲット) */
+.custom-select-btn {
+    width: 100%;
+    min-height: 52px; /* タップターゲット最適化 */
+    padding: 12px 16px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: var(--transition-smooth);
+}
+
+.custom-select-btn::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--color-text-muted);
+    border-bottom: 2px solid var(--color-text-muted);
+    transform: rotate(45deg);
+    margin-left: 8px;
+    transition: var(--transition-smooth);
+}
+
+.custom-select-btn:active {
+    transform: scale(0.98);
+    background-color: var(--bg-input-focus);
+}
+
+.custom-select-btn.has-value {
+    border-color: var(--border-color-active);
+    font-weight: 500;
+    background: rgba(139, 92, 246, 0.05);
+}
+
+.custom-select-btn.has-value::after {
+    border-color: var(--primary-solid);
+}
+
+/* ==========================================================================
+   Step 2: Blocks Grid
+   ========================================================================== */
+.blocks-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+
+@media (min-width: 640px) {
+    .blocks-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.block-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: var(--radius-md);
+    padding: 16px;
+}
+
+.block-card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid rgba(139, 92, 246, 0.2);
+    color: var(--color-text-main);
+}
+
+/* ==========================================================================
+   Step 3: Schedule Settings
+   ========================================================================== */
+.time-settings-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.form-group.compact {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.mobile-time-input,
+.mobile-number-input {
+    width: 100%;
+    min-height: 52px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    padding: 0 16px;
+    outline: none;
+    transition: var(--transition-smooth);
+}
+
+.mobile-time-input:focus,
+.mobile-number-input:focus {
+    border-color: var(--primary-solid);
+    background-color: var(--bg-input-focus);
+}
+
+/* 演舞順並べ替えリスト */
+.reorderable-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.empty-list-message {
+    color: var(--color-text-dim);
+    text-align: center;
+    padding: 24px;
+    font-size: 0.9rem;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-sm);
+}
+
+.order-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: var(--transition-smooth);
+}
+
+.order-item-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.order-item-num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--primary-solid);
+    font-size: 1.1rem;
+}
+
+.order-item-name {
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* スマホ用並べ替えアクションボタン */
+.reorder-actions {
+    display: flex;
+    gap: 12px; /* タップの誤操作を防ぐ十分な間隔 */
+    flex-shrink: 0;
+}
+
+.reorder-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--color-text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    outline: none;
+    font-size: 1.1rem;
+    transition: var(--transition-bounce);
+}
+
+.reorder-btn:active {
+    transform: scale(0.9);
+    background-color: var(--primary-solid);
+}
+
+.reorder-btn:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ==========================================================================
+   Step 4: Prize Mapping List
+   ========================================================================== */
+.prizes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.prize-row {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+@media (min-width: 500px) {
+    .prize-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.prize-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.prize-rank-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+}
+
+.prize-input-field {
+    min-height: 48px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    padding: 0 12px;
+    outline: none;
+    transition: var(--transition-smooth);
+}
+
+.prize-input-field:focus {
+    border-color: var(--primary-solid);
+    background-color: var(--bg-input-focus);
+}
+
+/* ==========================================================================
+   Output & Preview Panel (Right Side sticky card)
+   ========================================================================== */
+.sticky-output-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+@media (min-width: 1024px) {
+    .sticky-output-container {
+        position: sticky;
+        top: 24px;
+    }
+}
+
+.section-title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+}
+
+.preview-area-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+#output-text {
+    width: 100%;
+    min-height: 250px;
+    height: 40vh;
+    max-height: 500px;
+    background-color: #080c14;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    font-family: monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-main);
+    outline: none;
+    resize: none;
+}
+
+/* 操作ボタン部 */
+.action-buttons-group {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 12px;
+}
+
+button {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition-smooth);
+}
+
+.primary-btn {
+    min-height: 52px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-grad);
+    color: #fff;
+    box-shadow: 0 4px 14px var(--primary-glow);
+}
+
+.primary-btn:active {
+    transform: scale(0.97);
+    box-shadow: 0 2px 6px var(--primary-glow);
+}
+
+.danger-btn {
+    min-height: 52px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: var(--danger-color);
+}
+
+.danger-btn:active {
+    transform: scale(0.97);
+    background-color: rgba(239, 68, 68, 0.2);
+}
+
+/* ==========================================================================
+   Mobile Bottom Sheet (Modal for Searching)
+   ========================================================================== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end; /* 下部からのスライドイン */
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ボトムシート本体 */
+.modal-sheet {
+    width: 100%;
+    max-width: 600px;
+    background-color: var(--bg-card);
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh; /* 画面の85%以内に収める */
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding-bottom: calc(16px + var(--safe-area-bottom)); /* iOS下部バー配慮 */
+}
+
+.modal-overlay.open .modal-sheet {
+    transform: translateY(0);
+}
+
+.modal-drag-bar {
+    width: 40px;
+    height: 4px;
+    background-color: rgba(255, 255, 255, 0.15);
+    border-radius: 2px;
+    margin: 10px auto 4px auto;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-title-text {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+}
+
+.modal-close-btn {
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1.8rem;
+    width: 36px;
+    height: 36px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-body {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* 二重スクロール防止 */
+}
+
+/* 検索入力欄 */
+.search-input-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+#modal-search-input {
+    width: 100%;
+    min-height: 52px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-main);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    padding: 0 44px 0 16px;
+    outline: none;
+    transition: var(--transition-smooth);
+}
+
+#modal-search-input:focus {
+    border-color: var(--primary-solid);
+    background-color: var(--bg-input-focus);
+}
+
+.clear-input-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1.4rem;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 検索結果リスト */
+.modal-results-container {
+    flex-grow: 1;
+    overflow-y: auto;
+    max-height: 40vh; /* スクロール可能領域を制限 */
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
+.results-list {
+    list-style: none;
+}
+
+.results-list li {
+    padding: 14px 16px;
+    font-size: 0.95rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    color: var(--color-text-main);
+}
+
+.results-list li:last-child {
+    border-bottom: none;
+}
+
+/* モバイルフレンドリーな選択フィードバック */
+.results-list li:active {
+    background-color: var(--primary-solid);
+    color: #fff;
+}
+
+.results-list li.unselectable {
+    opacity: 0.3;
+    cursor: not-allowed;
+    background-color: transparent !important;
+    color: var(--color-text-muted);
+}
+
+.results-list li.unselectable::after {
+    content: ' (選択済)';
+    font-size: 0.8rem;
+    color: var(--danger-color);
+}
+
+.results-list li.unselectable:active {
+    background-color: transparent;
+    color: var(--color-text-muted);
+}
+
+.results-list li.no-matches {
+    text-align: center;
+    color: var(--color-text-dim);
+    padding: 24px;
+    font-style: italic;
+    cursor: default;
+}
+
+.results-list li.no-matches:active {
+    background-color: transparent;
+    color: var(--color-text-dim);
+}
+
+/* ==========================================================================
+   Toast Notification & Utilities
+   ========================================================================== */
+.toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background-color: var(--success-color);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+    z-index: 2000;
+    pointer-events: none;
+    opacity: 0;
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+}
+
+.toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+/* アイコンや追加要素 */
+.counter-text {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.counter-text strong {
+    color: var(--primary-solid);
+}
+
+/* キーボード表示時の下部バー非表示用クラス */
+.hide-sticky-on-keyboard .sticky-output-container {
+    opacity: 0.1;
+    pointer-events: none;
+}

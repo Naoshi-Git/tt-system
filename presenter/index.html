@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>よさこい審査結果管理・出力ツール</title>
+    <!-- Google Fonts の追加（Outfit & Inter） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <h1 class="brand-title">YOSAKOI Presenter</h1>
+            <p class="brand-subtitle">審査結果管理・タイムテーブル作成ツール</p>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="app-main">
+            <!-- 2カラムレイアウト: 左側に入力パネル、右側に出力プレビュー -->
+            <div class="main-layout">
+                <!-- 入力パネル (アコーディオン) -->
+                <section class="input-panel">
+                    
+                    <!-- STEP 1: チーム名入力 -->
+                    <div class="accordion-item active" id="step-1-card">
+                        <button class="accordion-trigger" aria-expanded="true">
+                            <span class="step-badge">1</span>
+                            <span class="step-title">チーム一覧の入力</span>
+                            <span class="accordion-icon"></span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="helper-text">改行区切りでチーム名を入力してください。入力されたチーム名は各ブロックの選択肢にリアルタイムで反映されます。</p>
+                            <textarea id="teams-input" placeholder="チーム名を改行区切りで入力してください..." rows="8" autocomplete="off" spellcheck="false"></textarea>
+                            <div class="input-actions">
+                                <span class="counter-text">登録チーム数: <strong id="teams-count">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: ブロック結果選択 -->
+                    <div class="accordion-item" id="step-2-card">
+                        <button class="accordion-trigger" aria-expanded="false">
+                            <span class="step-badge">2</span>
+                            <span class="step-title">一次審査結果の選択</span>
+                            <span class="accordion-icon"></span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="helper-text">各ブロックの「フィナーレ進出」と「特別賞」を選択します。すべての選択肢が空のブロックは自動的に出力から除外されます。</p>
+                            
+                            <div class="blocks-grid">
+                                <!-- Aブロック -->
+                                <div class="block-card" data-block-id="A">
+                                    <h3 class="block-card-title">A ブロック</h3>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-A-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-A-2">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-A-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-A-2">選択してください...</button>
+                                    </div>
+                                </div>
+
+                                <!-- Bブロック -->
+                                <div class="block-card" data-block-id="B">
+                                    <h3 class="block-card-title">B ブロック</h3>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-B-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-B-2">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-B-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-B-2">選択してください...</button>
+                                    </div>
+                                </div>
+
+                                <!-- Cブロック -->
+                                <div class="block-card" data-block-id="C">
+                                    <h3 class="block-card-title">C ブロック</h3>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-C-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-C-2">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-C-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-C-2">選択してください...</button>
+                                    </div>
+                                </div>
+
+                                <!-- Dブロック -->
+                                <div class="block-card" data-block-id="D">
+                                    <h3 class="block-card-title">D ブロック</h3>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-D-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-D-2">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-D-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-D-2">選択してください...</button>
+                                    </div>
+                                </div>
+
+                                <!-- パレード -->
+                                <div class="block-card" data-block-id="Parade">
+                                    <h3 class="block-card-title">パレード</h3>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-Parade-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>フィナーレ進出 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="finale-Parade-2">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 1位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-Parade-1">選択してください...</button>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>特別賞 2位</label>
+                                        <button type="button" class="custom-select-btn" data-target="special-Parade-2">選択してください...</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: フィナーレ演舞順・時間 -->
+                    <div class="accordion-item" id="step-3-card">
+                        <button class="accordion-trigger" aria-expanded="false">
+                            <span class="step-badge">3</span>
+                            <span class="step-title">フィナーレ演舞順・時間の調整</span>
+                            <span class="accordion-icon"></span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="helper-text">ステップ2で決定したフィナーレ進出チームの演舞スケジュールを設定します。開始時刻と各チーム間のインターバルを入力し、▲▼ボタンで順序を調整します。</p>
+                            
+                            <!-- スケジュール基本設定 -->
+                            <div class="time-settings-row">
+                                <div class="form-group compact">
+                                    <label for="start-time">開始時刻</label>
+                                    <input type="time" id="start-time" value="17:45" class="mobile-time-input">
+                                </div>
+                                <div class="form-group compact">
+                                    <label for="interval">間隔（分）</label>
+                                    <input type="number" id="interval" value="5" min="1" max="60" class="mobile-number-input">
+                                </div>
+                            </div>
+
+                            <!-- 演舞順入れ替えリスト -->
+                            <div class="order-list-container">
+                                <ul id="finale-order-list" class="reorderable-list">
+                                    <li class="empty-list-message">ステップ2でフィナーレ進出チームを選択すると、ここにリストが表示されます。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: 最終結果（賞の割り当て） -->
+                    <div class="accordion-item" id="step-4-card">
+                        <button class="accordion-trigger" aria-expanded="false">
+                            <span class="step-badge">4</span>
+                            <span class="step-title">最終結果（賞名）の割り当て</span>
+                            <span class="accordion-icon"></span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="helper-text">フィナーレ進出チームに対して最終結果を割り当てます。賞の名称（右側のテキストボックス）は自由に編集可能です。</p>
+                            
+                            <div class="prizes-list" id="prizes-assignment-container">
+                                <!-- 動的に JavaScript で賞の一覧（大賞、準大賞、第4位〜第10位）を生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 出力プレビューパネル（右側 / 下側） -->
+                <section class="output-panel">
+                    <div class="sticky-output-container">
+                        <div class="output-header-row">
+                            <h2 class="section-title">Output Preview</h2>
+                        </div>
+                        <div class="preview-area-wrapper">
+                            <textarea id="output-text" readonly placeholder="すべての審査結果を入力すると、ここに最終出力テキストが自動生成されます..." spellcheck="false"></textarea>
+                        </div>
+                        <div class="action-buttons-group">
+                            <button id="copy-btn" class="primary-btn">
+                                <span class="btn-icon copy"></span>
+                                <span class="btn-text">結果をコピー</span>
+                            </button>
+                            <button id="reset-btn" class="danger-btn">
+                                <span class="btn-icon reset"></span>
+                                <span class="btn-text">クリア</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- スマホ検索絞り込みボトムシート (モーダル) -->
+    <div id="search-modal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-sheet" role="dialog" aria-labelledby="modal-title">
+            <div class="modal-drag-bar"></div>
+            <div class="modal-header">
+                <h3 id="modal-title" class="modal-title-text">チームを選択</h3>
+                <button type="button" class="modal-close-btn" aria-label="閉じる">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="search-input-wrapper">
+                    <input type="text" id="modal-search-input" placeholder="チーム名で絞り込み..." autocomplete="off" spellcheck="false">
+                    <button type="button" id="modal-clear-search-btn" class="clear-input-btn" aria-label="入力をクリア" style="display: none;">&times;</button>
+                </div>
+                <div class="modal-results-container">
+                    <ul id="modal-results-list" class="results-list">
+                        <!-- JavaScript で動的に候補を一覧表示 -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- コピートースト通知 -->
+    <div id="toast-notification" class="toast" role="alert" aria-live="polite">コピーしました！</div>
+
+    <script src="app.js"></script>
+</body>
+</html>
