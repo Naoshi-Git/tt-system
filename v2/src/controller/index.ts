@@ -35,7 +35,7 @@ async commitPreview(token,revision){try{check(revision);const p=previews.get(tok
 async undo(revision){try{check(revision);const prev=undoStack.at(-1);if(!prev)throw Error('Nothing to undo');return await persist({next:undoRevision(prev),undo:undoStack.slice(0,-1),redo:[...redoStack,current]});}catch(e){return fail(e);}},
 async redo(revision){try{check(revision);const next=redoStack.at(-1);if(!next)throw Error('Nothing to redo');return await persist({next:undoRevision(next),undo:[...undoStack,current],redo:redoStack.slice(0,-1)});}catch(e){return fail(e);}},
 async retrySave(){return pending?persist(pending):{ok:true};},
-async discardPending(){if(busy)return fail('Save in progress');pending=undefined;previews.clear();status='saved';saveError=undefined;publish();return {ok:true};},
+async discardPending(){if(busy)return fail('Save in progress');pending=undefined;previews.clear();editionCandidate=undefined;status='saved';saveError=undefined;publish();return {ok:true};},
 async exportFile(kind:ExportKind){return exportData(current,kind);},
 async getEditionState(){const w=clone(current),e=w.metadata;return {metadata:e,dirty:!e||e.checkpoint.snapshotSha256!==await snapshotHash(w),nextSequence:nextSequence(e),revision:w.revision,eventName:active(w).event.name,eventCount:w.events.length};},
 async previewEdition(input,revision){const metadata=await candidate(input,revision);check(revision);return {filename:editionFilename(active(current).event.name,metadata.checkpoint),sequence:metadata.checkpoint.sequence,eventCount:current.events.length};},
