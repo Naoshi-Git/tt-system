@@ -28,11 +28,11 @@ TT.Timetable = (function () {
   function init() {
     containerEl = document.getElementById('tt-grid-body');
 
-    Data.on('timetable-loaded', render);
-    Data.on('database-loaded', render);
+    Data.on('timetable-loaded', () => { clearSelection(); render(); });
+    Data.on('database-loaded', () => { clearSelection(); render(); });
     Data.on('timetable-changed', render);
     Data.on('settings-changed', render);
-    Data.on('state-cleared', render);
+    Data.on('state-cleared', () => { clearSelection(); render(); });
 
     // Esc\u3067\u9078\u629e\u89e3\u9664
     document.addEventListener('keydown', (e) => {
@@ -332,14 +332,12 @@ TT.Timetable = (function () {
       ? selection.cells.some(s => s.time === card.dataset.time && s.venueIdx === vi)
       : selection.waitingIds.includes(card.dataset.teamId);
 
-    if (!isSelected || selection.venueIdx !== vi || selection.source !== src) {
-      // \u975e\u9078\u629e\u30ab\u30fc\u30c9\u3092\u30c9\u30e9\u30c3\u30b0 -> \u5358\u4e00\u79fb\u52d5\uff08\u9078\u629e\u30af\u30ea\u30a2\uff09
-      clearSelection();
-    }
-
+    // Keep existing selection until an actual move succeeds. An unselected card
+    // is still a single-card drag, even while another selection remains visible.
+    const selectedDrag = isSelected && selection.venueIdx === vi && selection.source === src;
     card.classList.add('dragging');
-    const isMulti = (src === 'tt' && selection.cells.length > 1) ||
-                    (src === 'waiting' && selection.waitingIds.length > 1);
+    const isMulti = selectedDrag && ((src === 'tt' && selection.cells.length > 1) ||
+                    (src === 'waiting' && selection.waitingIds.length > 1));
 
     if (src === 'waiting') {
       dragState = {
