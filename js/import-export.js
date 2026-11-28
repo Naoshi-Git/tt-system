@@ -41,7 +41,9 @@ TT.ImportExport = (function () {
         Object.keys(results.meta.renamedHeaders || {}).length)
       throw new Error('Invalid database CSV structure');
     const fields = results.meta.fields || [];
-    if (new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
+    const rawHeader = Papa.parse(text, {header:false, skipEmptyLines:'greedy', preview:1}).data[0] || [];
+    if (new Set(rawHeader).size !== rawHeader.length || rawHeader.filter(f => f === 'チーム名' || f === 'name').length !== 1 ||
+        new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
       throw new Error('Missing or duplicate database header');
     return {...Data.loadDatabase(results.data, preview, persist), fields};
   }
@@ -63,6 +65,7 @@ TT.ImportExport = (function () {
     const ttData = {}, seen = new Set();
     const min = Data.timeToMinutes(Data.settings.startTime), max = Data.timeToMinutes(Data.settings.endTime);
     let placedCount = 0, specialCount = 0;
+    const specialNames = new Set();
     for (const raw of rows.slice(1)) {
       const row = raw.map(v => v.trim());
       if (row.length === header.length+1 && row.at(-1) === '') row.pop();
@@ -83,11 +86,12 @@ TT.ImportExport = (function () {
           ttData[time][vi] = team.id;
         } else {
           specialCount++;
+          specialNames.add(value);
           ttData[time][vi] = 'special:'+value;
         }
       }
     }
-    const summary = {venueNames, slotCount:Object.keys(ttData).length, placedCount, specialCount};
+    const summary = {venueNames, slotCount:Object.keys(ttData).length, placedCount, specialCount, specialNames:[...specialNames]};
     // Legacy CSV cannot distinguish unknown team names from special events; preview must say so.
     Data.restoreBackup({settings:{...Data.settings,venues:venueNames},teams:Data.teams,
       timetable:ttData,waitingArea:Data.buildWaiting(Data.teams,ttData,venueNames)}, () => !preview || preview(summary), persist);
