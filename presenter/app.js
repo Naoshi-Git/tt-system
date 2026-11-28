@@ -104,6 +104,13 @@ let state = {
 
 // localStorage キャッシュ用の遅延保存用タイマー (デバウンス)
 let saveTimeout = null;
+let cacheSaveFailed = false;
+
+function escapeMarkup(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    })[c]);
+}
 
 // 現在モーダルで編集中の対象項目（ID）
 let currentTargetId = null;
@@ -182,8 +189,11 @@ function saveCacheDebounced() {
 function saveToCacheImmediate() {
     try {
         localStorage.setItem('yosakoi_presenter_state', JSON.stringify(state));
+        cacheSaveFailed = false;
     } catch (e) {
         console.error('Cache save error:', e);
+        if (!cacheSaveFailed) window.alert('保存に失敗しました。ページを閉じる前に発表テキストと入力内容を控えてください。');
+        cacheSaveFailed = true;
     }
 }
 
@@ -574,7 +584,7 @@ function updateFinaleOrderList() {
             <div class="order-item-main">
                 <span class="order-item-num">${getCircledNumber(index + 1)}</span>
                 <span class="order-item-time" style="font-family: monospace; font-weight: 500; color: var(--color-text-muted); margin-right: 8px;">[${timeRangeText}]</span>
-                <span class="order-item-name" title="${teamName}">${teamName} 様</span>
+                <span class="order-item-name" title="${escapeMarkup(teamName)}">${escapeMarkup(teamName)} 様</span>
             </div>
             <div class="reorder-actions">
                 <button type="button" class="reorder-btn btn-up" data-index="${index}" aria-label="上へ移動" ${index === 0 ? 'disabled' : ''}>▲</button>
@@ -658,12 +668,12 @@ function renderPrizesContainer() {
         row.className = 'prize-row';
         row.innerHTML = `
             <div class="prize-meta">
-                <span class="prize-rank-name">${prize.key} (${i + 1}枠目)</span>
-                <input type="text" class="prize-input-field" value="${prize.label}" data-prize-id="${prize.id}" placeholder="賞の名前を入力...">
+                <span class="prize-rank-name">${escapeMarkup(prize.key)} (${i + 1}枠目)</span>
+                <input type="text" class="prize-input-field" value="${escapeMarkup(prize.label)}" data-prize-id="${escapeMarkup(prize.id)}" placeholder="賞の名前を入力...">
             </div>
             <div class="form-group compact" style="justify-content: flex-end;">
                 <label>受賞チーム</label>
-                <button type="button" class="custom-select-btn" data-target="${prize.id}">選択してください...</button>
+                <button type="button" class="custom-select-btn" data-target="${escapeMarkup(prize.id)}">選択してください...</button>
             </div>
         `;
 
