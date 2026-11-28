@@ -9,6 +9,7 @@ TT.App = (function () {
 
   const Data = TT.Data;
   const IO = TT.ImportExport;
+  let retrySaveButton, restoreButton, backupButton;
 
   function init() {
     // --- \u30e2\u30b8\u30e5\u30fc\u30eb\u521d\u671f\u5316 ---
@@ -70,6 +71,34 @@ TT.App = (function () {
       const el = document.getElementById('status-text');
       if (el) el.textContent = message;
       window.alert(message);
+    });
+
+    Data.on('save-status', updateStatusBar);
+    Data.on('state-cleared', updateStatusBar);
+    const status = document.getElementById('status-text');
+    if (status) {
+      const add = (label, fn) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.hidden = true;
+        button.addEventListener('click', fn);
+        status.parentElement.appendChild(button);
+        return button;
+      };
+      retrySaveButton = add('保存再試行', () => Data.saveToStorage());
+      restoreButton = add('保存済み状態を復元', () => {
+        if (window.confirm('未保存の編集を破棄して、保存済み状態の復元を試みますか？')) {
+          if (!Data.loadFromStorage()) window.alert('復元できませんでした。現在の状態は維持されています。');
+        }
+      });
+      backupButton = add('JSON退避', () => IO.exportJSON());
+    }
+    window.addEventListener('beforeunload', e => {
+      if (Data.saveStatus === 'unsaved' || Data.saveStatus === 'restore-error') {
+        e.preventDefault();
+        e.returnValue = '';
+      }
     });
 
     // --- \u30ed\u30fc\u30ab\u30eb\u30b9\u30c8\u30ec\u30fc\u30b8\u304b\u3089\u5fa9\u5143 ---
@@ -217,12 +246,16 @@ TT.App = (function () {
         'Teams: ' + stats.totalTeams +
         ' | Placed: ' + stats.placedCount +
         ' | Waiting: ' + stats.waitingCount +
-        ' | Warnings: ' + stats.violationCount;
+        ' | Warnings: ' + stats.violationCount + ' | ' + ({saved:'保存済み', unsaved:'未保存：保存失敗', 'restore-error':'復元失敗：元データ保護中', 'not-saved':'未保存'}[Data.saveStatus] || '');
     }
 
+    const failed = Data.saveStatus === 'unsaved' || Data.saveStatus === 'restore-error';
+    if (retrySaveButton) retrySaveButton.hidden = Data.saveStatus !== 'unsaved';
+    if (restoreButton) restoreButton.hidden = !failed;
+    if (backupButton) backupButton.hidden = !failed;
     const dot = document.getElementById('status-dot');
     if (dot) {
-      dot.className = 'status-dot' + (stats.violationCount > 0 ? ' warning' : '');
+      dot.className = 'status-dot' + (stats.violationCount > 0 || failed ? ' warning' : '');
     }
   }
 
