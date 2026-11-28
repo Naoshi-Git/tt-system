@@ -149,6 +149,20 @@ TT.Database = (function () {
       // 備考
       tr.innerHTML += '<td class="cell-note" title="' + escapeAttr(team.remarks) + '">' + escapeHTML(team.remarks || '-') + '</td>';
 
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = '編集';
+      edit.title = 'チーム名変更・削除';
+      edit.addEventListener('click', () => {
+        const name = window.prompt('新しいチーム名を入力してください。削除する場合は空欄にしてください。', team.name);
+        if (name === null) return;
+        try {
+          Data.editTeam(team.id, name.trim() || null, summary => window.confirm(summary.deleting
+            ? '「' + summary.name + '」を削除し、' + summary.placements + '件の配置と待機登録を解除しますか？'
+            : '「' + summary.name + '」を「' + summary.newName + '」に変更しますか？ IDと配置は維持します。'));
+        } catch (error) { Data.emit('operation-error', '変更失敗：' + error.message); }
+      });
+      tr.firstElementChild.appendChild(edit);
       tableBodyEl.appendChild(tr);
     });
   }
@@ -182,11 +196,11 @@ TT.Database = (function () {
       case 'parade': return team.parade;
       case 'sub': return team.sub;
       case 'members': return team.memberCount || 0;
-      case 'venue0': return Data.timeToMinutes(team.slots[0]) || 9999;
-      case 'venue1': return Data.timeToMinutes(team.slots[1]) || 9999;
-      case 'venue2': return Data.timeToMinutes(team.slots[2]) || 9999;
-      case '1>2': return team.intervals['1>2'] || 9999;
-      case '2>3': return team.intervals['2>3'] || 9999;
+      case 'venue0': return Data.timeToMinutes(team.slots[0]) ?? 9999;
+      case 'venue1': return Data.timeToMinutes(team.slots[1]) ?? 9999;
+      case 'venue2': return Data.timeToMinutes(team.slots[2]) ?? 9999;
+      case '1>2': return team.intervals['1>2'] ?? 9999;
+      case '2>3': return team.intervals['2>3'] ?? 9999;
       case 'note': return team.note;
       case 'remarks': return team.remarks;
       default: return '';
