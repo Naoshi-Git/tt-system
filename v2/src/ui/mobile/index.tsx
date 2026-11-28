@@ -7,7 +7,7 @@ import "./mobile.css";
 
 type Page = "tt" | "teams" | "waiting" | "warnings";
 type ModalState = { kind: "detail"; id: EntryId } | { kind: "import" } | { kind: "export" };
-type PendingImport = { preview: Preview; eventId: string; filename: string };
+type PendingImport = { preview: Preview; eventId: string; filename: string; expectedRevision: number };
 const pages: { id: Page; label: string }[] = [
   { id: "tt", label: "TT" }, { id: "teams", label: "チーム" },
   { id: "waiting", label: "待機" }, { id: "warnings", label: "警告" },
@@ -131,9 +131,10 @@ export function MobileView({ snapshot, controller }: ViewProps) {
     return !ids.length || ids.some(id => matching.has(id) || !entryMap.has(id));
   });
   const warned = new Set(warnings.flatMap(warningEntries));
-  const waitingCount = venues.reduce((count,v)=> count + (snapshot.waiting[v.id] ?? []).filter(id => matching.has(id)).length, 0);
+  const waitingCount = venues.reduce((count,v)=> count + (snapshot.waiting[v.id] ?? []).filter(id => matching.has(id) || !entryMap.has(id)).length, 0);
   const activeDetail = modal?.kind === "detail" ? entryMap.get(modal.id) : undefined;
-  const pendingCurrent = pending && previewIsCurrent(pending.preview, pending.eventId, snapshot);
+  const pendingCurrent = pending && pending.expectedRevision === pending.preview.revision && previewIsCurrent(pending.preview, pending.eventId, snapshot);
+  const pendingValid = pending && pending.preview.valid && !pending.preview.warnings.some(w => w.severity === "error");
   const switchPage = (next: Page) => {
     if (next === page) return;
     positions.current[page] = scroll.current?.scrollTop ?? 0;
@@ -156,15 +157,15 @@ export function MobileView({ snapshot, controller }: ViewProps) {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const preview = await controller.previewImport(kind, bytes, revision);
-      setPending({ preview, eventId, filename: file.name });
-      if (!preview.valid) setError("データに問題があるため読み込めません。現在のデータは変更されていません。");
+      setPending({ preview, eventId, filename: file.name, expectedRevision: revision });
+      if (!preview.valid || preview.warnings.some(w => w.severity === "error")) setError("データに問題があるため読み込めません。現在のデータは変更されていません。");
       else if (preview.revision !== revision) setError("確認対象のデータが変わりました。もう一度ファイルを選択してください。");
     } catch (cause) { setError("読込確認に失敗しました：" + errorText(cause)); }
     finally { setBusy(false); }
   }
   async function commitImport() {
-    if (!pending || !pending.preview.valid || busy) return;
-    if (!previewIsCurrent(pending.preview, pending.eventId, controller.getSnapshot())) {
+    if (!pending || !pendingValid || busy) return;
+    if (pending.expectedRevision !== pending.preview.revision || !previewIsCurrent(pending.preview, pending.eventId, controller.getSnapshot())) {
       setError("確認後にデータが更新されました。ファイルを再選択してください。"); setPending(null); return;
     }
     setBusy(true); setError(""); setMessage("");
@@ -270,8 +271,8 @@ export function MobileView({ snapshot, controller }: ViewProps) {
           {pending.preview.changes.length ? <ul className="ttm-messages">{pending.preview.changes.map((change,i)=><li key={i}>{change}</li>)}</ul> : <p>変更内容の詳細なし</p>}
           {!!pending.preview.warnings.length && <ul className="ttm-messages">{pending.preview.warnings.map((w,i)=><li key={i}>{w.severity==="error"?"エラー":"警告"}：{w.message}</li>)}</ul>}
           {!pendingCurrent && <p role="alert" className="ttm-error">確認後にデータが変わりました。再選択してください。</p>}
-          {pending.preview.valid && <p>現在のデータに変更・置換を適用します。内容を確認してください。</p>}
-          <div className="ttm-actions"><button type="button" disabled={busy} onClick={()=>{setPending(null);setError("");}}>取消</button><button className="ttm-primary" type="button" disabled={busy || !pending.preview.valid || !pendingCurrent} onClick={()=>void commitImport()}>確認して読み込む</button></div>
+          {pendingValid && <p>現在のデータに変更・置換を適用します。内容を確認してください。</p>}
+          <div className="ttm-actions"><button type="button" disabled={busy} onClick={()=>{setPending(null);setError("");}}>取消</button><button className="ttm-primary" type="button" disabled={busy || !pendingValid || !pendingCurrent} onClick={()=>void commitImport()}>確認して読み込む</button></div>
         </section>}
       </>}
       {modal.kind === "export" && <><p>現在のデータをファイルとして保存します。</p>{exports.map(kind=><button className="ttm-export" type="button" key={kind.id} disabled={busy} onClick={()=>void download(kind.id)}>{kind.label}</button>)}</>}
