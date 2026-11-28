@@ -117,10 +117,13 @@ export async function html5Drag(page, src, dst) {
     d.setData = () => {}; d.getData = () => '';
     return d;
   });
-  await src.dispatchEvent('dragstart', { dataTransfer: dt });
+  const handle = await src.elementHandle();
+  if (!handle) throw Error('Drag source missing');
+  await handle.dispatchEvent('dragstart', { dataTransfer: dt });
   await dst.dispatchEvent('dragover', { dataTransfer: dt });
   await dst.dispatchEvent('drop', { dataTransfer: dt });
-  await src.dispatchEvent('dragend', { dataTransfer: dt });
+  await handle.dispatchEvent('dragend', { dataTransfer: dt });
+  await handle.dispose();
   await page.waitForTimeout(350);
 }
 
@@ -212,6 +215,6 @@ export async function snapshotUI(page) {
 export async function assertRoundtrip(page, page2) {
   assert.deepEqual(await snapshotUI(page2), await snapshotUI(page), 'all placements, special locks, waiting and card warnings must match');
   const a = await openWarnings(page); const b = await openWarnings(page2);
-  try { assert.equal(b.text, a.text, 'warning list differs'); }
+  try { assert.deepEqual(await b.dlg.locator('.ttd-warninglist li').allInnerTexts(), await a.dlg.locator('.ttd-warninglist li').allInnerTexts(), 'warning list differs'); }
   finally { await closeDialog(page); await closeDialog(page2); }
 }
