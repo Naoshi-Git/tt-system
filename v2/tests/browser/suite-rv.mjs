@@ -1,5 +1,5 @@
 // Round-2 re-verification of PR #25 fixes (RV series) + mobile (M series).
-import { launch, report, summary, revision, teamsText, importJson, cardIn, waitingCard, BASE } from './suite-lib.mjs';
+import { runCase, finish, closeBrowser, tempFile, launch, report, summary, revision, teamsText, importJson, cardIn, waitingCard, BASE } from './suite-lib.mjs';
 
 const T = n => `合成チーム${String(n).padStart(2, '0')}`;
 const idb = async (page, fn) => page.evaluate(async (f) => {
@@ -22,10 +22,8 @@ const idbDelete = (page, key) => page.evaluate(async (k) => {
 }, key);
 
 const results2 = [];
-const caseRun = async (id, name, fn, page) => {
-  try { const d = await fn(); report(id, name, true, d || ''); }
-  catch (e) { report(id, name, false, String(e.message || e).slice(0, 220)); if (page) { await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(300); } }
-};
+const caseRun = runCase;
+try {
 
 // ---------- RV-01..04: recovery ----------
 {
@@ -75,7 +73,7 @@ const caseRun = async (id, name, fn, page) => {
     if (!/失敗|エラー|Invalid|読み込めません|破損/.test(body)) throw new Error('no error surface');
     return 'corrupt records preserved, error shown';
   }, page);
-  await browser.close();
+  await closeBrowser(browser);
 }
 
 // ---------- RV-05: conflict tab reload guidance ----------
@@ -111,7 +109,7 @@ const caseRun = async (id, name, fn, page) => {
     if (!/メインA/.test(body)) throw new Error('tab B did not converge to tab A state');
     return 'conflict refused, reload button converged B to A';
   }, page2);
-  await browser.close();
+  await closeBrowser(browser);
 }
 
 // ---------- RV-06..13 on one page ----------
@@ -131,10 +129,10 @@ const caseRun = async (id, name, fn, page) => {
   }, page);
   await caseRun('RV-08', '日本語エラー（破損JSON／不正CSV）', async () => {
     const fs = await import('node:fs');
-    fs.writeFileSync('/tmp/r2-broken.json', '{broken json');
+    fs.writeFileSync(tempFile('r2-broken.json'), '{broken json');
     await page.getByRole('button', { name: '読込' }).click();
     await page.waitForTimeout(300);
-    await page.locator('dialog input[type=file][accept*="json"]').setInputFiles('/tmp/r2-broken.json');
+    await page.locator('dialog input[type=file][accept*="json"]').setInputFiles(tempFile('r2-broken.json'));
     await page.waitForTimeout(700);
     const dlgText = await page.locator('dialog[open]').innerText().catch(() => '');
     const body = await page.locator('body').innerText();
@@ -186,7 +184,7 @@ const caseRun = async (id, name, fn, page) => {
     if (!beforeUnload) throw new Error('beforeunload dialog did not appear');
     return 'beforeunload fired in unsaved/error state';
   }, page);
-  await browser.close();
+  await closeBrowser(browser);
 }
 
 // ---------- RV-10: duplicate event name (dedicated prompt handler) ----------
@@ -206,7 +204,7 @@ const caseRun = async (id, name, fn, page) => {
     if (after > before) throw new Error(`duplicate event created (${before}->${after})`);
     return `events ${before}->${after} (no duplicate)`;
   }, page);
-  await browser.close();
+  await closeBrowser(browser);
 }
 
 // ---------- RV-06 + M-01: mobile ----------
@@ -243,8 +241,7 @@ const caseRun = async (id, name, fn, page) => {
     if (nAnd === 0 || nAnd >= nParade) throw new Error('AND search odd: ' + nAnd);
     return `参加する=${nParade} 希望する=${nJudge} AND=${nAnd} (line-based counts)`;
   }, page);
-  await browser.close();
+  await closeBrowser(browser);
 }
 
-const fails = summary();
-process.exit(fails ? 1 : 0);
+} finally { await finish(12); }

@@ -1,16 +1,20 @@
 // RV-13: information density with the filled 80-team fixture, v2 vs legacy.
-import { chromium } from 'playwright-core';
-import { CHROME, FIXTURE, BASE, LEGACY_URL } from './suite-lib.mjs';
-
-const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { launch, closeBrowser, finish, runCase, importJson, FIXTURE, BASE, LEGACY_URL } from './suite-lib.mjs';
+const fixture = JSON.parse(await readFile(FIXTURE, 'utf8'));
+const placed = Object.values(fixture.timetable).flatMap(Object.values).filter(v => !v.startsWith('special:')).length;
 async function measure(url, viewport, importer) {
-  const ctx = await browser.newContext({ viewport });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(9000);
-  page.on('dialog', async d => { await d.accept(); });
+  const { browser, page } = await launch(viewport);
+  try {
   await page.goto(url, { waitUntil: 'networkidle' });
   await importer(page);
-  await page.waitForTimeout(600);
+  const isLegacy = url === LEGACY_URL;
+  const teamSelector = isLegacy ? '#db-table-body tr' : '.ttd-db tbody tr';
+  const placementSelector = isLegacy ? '.tt-cell .team-card:not(.special)' : '.ttd-tt td .ttd-card:not(.ttd-special)';
+  await page.waitForFunction(({teamSelector, placementSelector, teams, placed}) =>
+    document.querySelectorAll(teamSelector).length === teams && document.querySelectorAll(placementSelector).length === placed,
+    { teamSelector, placementSelector, teams: fixture.teams.length, placed }, { timeout: 10000 });
   const m = await page.evaluate(() => {
     // Find the TT table: the table whose first column headers are times.
     const tables = [...document.querySelectorAll('table')];
@@ -26,10 +30,11 @@ async function measure(url, viewport, importer) {
       let scroller = table.closest('div');
       while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 4)) scroller = scroller.parentElement;
       const box = (scroller || table).getBoundingClientRect();
+      const headerBottom = table.querySelector('thead')?.getBoundingClientRect().bottom ?? box.top;
       let n = 0;
       for (const r of table.querySelectorAll('tbody tr')) {
         const b = r.getBoundingClientRect();
-        if (b.top >= box.top - 1 && b.bottom <= box.bottom + 1 && b.height > 0) n++;
+        if (b.top >= Math.max(box.top, headerBottom) - 1 && b.bottom <= box.bottom + 1 && b.height > 0) n++;
       }
       return n;
     };
@@ -55,24 +60,21 @@ async function measure(url, viewport, importer) {
     }
     return { ttRows: tt ? fullyVisibleRows(tt) : legacyRows, dbCols: visibleCols(db), ttFound: !!tt || legacyRows >= 0, dbFound: !!db };
   });
-  await ctx.close();
+  assert(m.ttFound && m.dbFound && m.ttRows > 0 && m.dbCols.visible > 0, JSON.stringify(m));
   return m;
+  } finally { /* browser remains registered until finish; failure artifacts retained */ }
 }
-const importV2 = async (page) => {
-  await page.getByRole('button', { name: '読込' }).click();
-  await page.locator('dialog input[type=file][accept*="json"]').setInputFiles(FIXTURE);
-  await page.waitForTimeout(900);
+const importV2 = page => importJson(page, FIXTURE);
+const importLegacy = async page => {
+  await page.locator('#btn-import').click();
+  await page.locator('#file-input-json').setInputFiles(FIXTURE);
 };
-const importLegacy = async (page) => {
-  const input = page.locator('input[type=file]').first();
-  await input.setInputFiles(FIXTURE);
-  await page.waitForTimeout(700);
-  const btn = page.locator('button').filter({ hasText: /読み込|取込|OK|実行/ }).last();
-  if (await btn.count()) { await btn.click().catch(() => {}); await page.waitForTimeout(700); }
-};
+try {
 for (const vp of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
-  const v2 = await measure(BASE, vp, importV2);
-  const legacy = await measure(LEGACY_URL, vp, importLegacy);
-  console.log(`${vp.width}x${vp.height} v2:`, JSON.stringify(v2), ' legacy:', JSON.stringify(legacy));
+  await runCase('RV-13-' + vp.width, 'loaded density comparison', async () => {
+    const v2 = await measure(BASE, vp, importV2);
+    const legacy = await measure(LEGACY_URL, vp, importLegacy);
+    return JSON.stringify({ viewport: vp, teams: fixture.teams.length, placed, v2, legacy });
+  });
 }
-await browser.close();
+} finally { await finish(2); }

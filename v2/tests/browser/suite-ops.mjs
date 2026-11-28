@@ -1,14 +1,12 @@
 // TT slot basic operations — GUI acceptance cases (Issue #26, OP series).
 // Stateful sequence on one page; each case is isolated in try/catch.
-import { launch, report, summary, revision, teamsText, importJson, cellAt, cardIn, emptyBtn, specialIn, waitingCount, waitingCard, html5Drag, clickMove, returnToWaiting, openWarnings, closeDialog, BASE } from './suite-lib.mjs';
+import { runCase, finish, tempFile, assertRoundtrip, launch, report, summary, revision, teamsText, importJson, cellAt, cardIn, emptyBtn, specialIn, waitingCount, waitingCard, html5Drag, clickMove, returnToWaiting, openWarnings, closeDialog, BASE } from './suite-lib.mjs';
 
 const T = n => `合成チーム${String(n).padStart(2, '0')}`;
+try {
 const { browser, page, dialogs } = await launch();
 let rev0;
-const caseRun = async (id, name, fn) => {
-  try { const d = await fn(); report(id, name, true, d || ''); }
-  catch (e) { report(id, name, false, String(e.message || e).slice(0, 220)); await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(300); }
-};
+const caseRun = (id, name, fn) => runCase(id, name, fn, page);
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await importJson(page);
@@ -293,7 +291,7 @@ await caseRun('OP-20', 'JSON往復で配置と保護状態が一致', async () =
   await page.waitForTimeout(300);
   await page.locator('dialog, [role=dialog]').last().locator('button').filter({ hasText: 'JSON' }).first().click();
   const dl = await dlPromise;
-  const p = '/tmp/r2-export.json';
+  const p = tempFile('r2-export.json');
   await dl.saveAs(p);
   await closeDialog(page);
   const page2 = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 } }).then(c => c.newPage());
@@ -306,8 +304,9 @@ await caseRun('OP-20', 'JSON往復で配置と保護状態が一致', async () =
   const sp = specialIn(page2, '15:30', 0, 'テスト保護枠');
   if (await sp.count() === 0) throw new Error('locked special missing after roundtrip');
   if (await sp.getAttribute('draggable') !== 'false') throw new Error('lock lost after roundtrip');
-  await page2.close();
-  return 'teams 80/80, locked special preserved';
+  await assertRoundtrip(page, page2);
+  await page2.context().close();
+  return 'teams 80/80, all placements/waiting/warnings/locks preserved';
 });
 
 // --- irregular times via TT CSV (OP-21), last because it replaces the TT ---
@@ -324,11 +323,11 @@ await caseRun('OP-21', '不規則時刻（9:07）のTT CSV取込と行順', asyn
   await page.getByRole('button', { name: '削除' }).click();
   await page.waitForTimeout(500);
   const fs = await import('node:fs');
-  fs.writeFileSync('/tmp/r2-tt.csv', '﻿,メイン,,サブ,,パレ,\n9:07,合成チーム30,9:07,,9:07,\n9:05,合成チーム31,9:05,,9:05,\n');
+  fs.writeFileSync(tempFile('r2-tt.csv'), '﻿,メイン,,サブ,,パレ,\n9:07,合成チーム30,9:07,,9:07,\n9:05,合成チーム31,9:05,,9:05,\n');
   await page.getByRole('button', { name: '読込' }).click();
   await page.waitForTimeout(300);
   const csvInputs = page.locator('dialog input[type=file][accept*="csv"]');
-  await csvInputs.nth(1).setInputFiles('/tmp/r2-tt.csv');
+  await csvInputs.nth(1).setInputFiles(tempFile('r2-tt.csv'));
   await page.waitForTimeout(1000);
 
   const rows = await page.locator('tbody tr th').allInnerTexts();
@@ -341,6 +340,4 @@ await caseRun('OP-21', '不規則時刻（9:07）のTT CSV取込と行順', asyn
 });
 
 console.log('\nnative dialogs seen:', JSON.stringify(dialogs.slice(0, 5)));
-const fails = summary();
-await browser.close();
-process.exit(fails ? 1 : 0);
+} finally { await finish(27); }
