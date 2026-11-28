@@ -27,7 +27,7 @@ export interface EntryView { entry: Entry; team: Team; appearances: Array<{ venu
 export interface Snapshot {
   schemaVersion: number; revision: number; event: TTEvent; events: Array<{ id: EventId; name: string }>;
   teams: Team[]; entries: EntryView[]; slots: Slot[]; waiting: Record<VenueId, EntryId[]>; warnings: Warning[];
-  canUndo: boolean; canRedo: boolean; saveStatus: "saved" | "saving" | "unsaved" | "error"; saveError?: string;
+  canUndo: boolean; canRedo: boolean; saveStatus: "saved" | "saving" | "unsaved" | "error"; saveError?: string; recoveryNotice?: string;
 }
 export type Source = { kind: "slot"; slotId: SlotId } | { kind: "waiting"; venueId: VenueId; entryId: EntryId };
 export type Destination = { kind: "slot"; slotId: SlotId } | { kind: "waiting"; venueId: VenueId };

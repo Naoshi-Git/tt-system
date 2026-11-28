@@ -47,3 +47,5 @@ test("import preview must match revision AND event identity", () => {
   assert.equal(previewIsCurrent({revision:2},"event",snapshot),false);
   assert.equal(previewIsCurrent({revision:3},"other",snapshot),false);
 });
+
+test("shared search covers participation and judging with normalized multi-term AND",()=>{const v={...view,entry:{...entry,mainJudging:"希望する",parade:"参加する【審査あり】",sub:"参加する"}};assert.equal(matchesEntry(v,"希望する 審査あり 大阪","B"),true);assert.equal(matchesEntry(v,"参加する",""),true);assert.equal(matchesEntry(v,"希望しない",""),false);});

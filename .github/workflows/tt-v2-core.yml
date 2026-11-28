@@ -58,8 +58,12 @@ jobs:
           rm -rf preview/v2/assets
           cp -R /tmp/tt-v2-artifact/dist/. preview/v2/
           git add preview/v2
-          git commit -m "Stage verified TT v2 preview ${GITHUB_SHA}"
-          git push origin HEAD
+          if git diff --cached --quiet; then
+            echo "Preview already identical; no staging needed"
+          else
+            git commit -m "Stage verified TT v2 preview ${GITHUB_SHA}"
+            git push origin HEAD
+          fi
       - name: Stage generated lockfile on integration base
         run: |
           git fetch origin "${GITHUB_SHA}"
