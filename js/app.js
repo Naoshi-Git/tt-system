@@ -142,8 +142,7 @@ TT.App = (function () {
   async function handleDatabaseFile(file, zoneEl) {
     try {
       const result = await IO.importDatabaseCSV(file, summary => window.confirm(
-        'DB取込: ' + summary.count + 'チーム（既存 ' + summary.retained + ' / 新規 ' + summary.added + '）。既存ID・配置を維持して反映しますか？'));
-      if (!Data.saveToStorage()) return showDropError(zoneEl, '保存失敗：JSONでバックアップしてください');
+        'DB取込: ' + summary.count + 'チーム（既存 ' + summary.retained + ' / 新規 ' + summary.added + ' / 更新 ' + summary.changed + '）。既存ID・配置を維持して反映しますか？'), true);
       showDropSuccess(zoneEl, result.count + ' teams loaded');
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
@@ -159,8 +158,7 @@ TT.App = (function () {
       const result = await IO.importTimetableCSV(file, summary => window.confirm(
         'TT取込: ' + summary.venueNames.join(' / ') + '、' + summary.slotCount + '枠、' +
         summary.placedCount + '配置、特殊枠（DB未一致）' + summary.specialCount +
-        '件。未一致名がチームの誤記ではないか確認し、現在のTTを置換しますか？'));
-      if (!Data.saveToStorage()) return showDropError(zoneEl, '保存失敗：JSONでバックアップしてください');
+        '件。未一致名がチームの誤記ではないか確認し、現在のTTを置換しますか？'), true);
       showDropSuccess(zoneEl, result.slotCount + ' slots, ' + result.placedCount + ' placed');
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
@@ -170,8 +168,7 @@ TT.App = (function () {
   async function handleJSONFile(file, zoneEl) {
     try {
       const result = await IO.importJSON(file, summary => window.confirm(
-        'JSON復元: ' + summary.teamCount + 'チーム、' + summary.slotCount + '時刻。現在の状態を置換しますか？'));
-      if (!Data.saveToStorage()) return showDropError(zoneEl, '保存失敗：JSONでバックアップしてください');
+        'JSON復元: ' + summary.teamCount + 'チーム、' + summary.slotCount + '時刻。現在の状態を置換しますか？'), true);
       showDropSuccess(zoneEl, result.teamCount + ' teams restored');
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
