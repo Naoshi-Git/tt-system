@@ -14,7 +14,7 @@
 .ttd-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 .ttd-table th,.ttd-table td{border-right:1px solid var(--tt-border,#b6b6b6);border-bottom:1px solid var(--tt-border,#b6b6b6);padding:2px 4px;text-align:left;vertical-align:top}
 .ttd-table thead th{position:sticky;top:0;z-index:3;background:var(--tt-header,#f4f4f4);font-size:11px}
-.ttd-tt .ttd-timecol{width:46px}.ttd-tt th:first-child{position:sticky;left:0;z-index:2;background:var(--tt-header,#f4f4f4);font-size:11px;font-weight:500;vertical-align:middle;white-space:nowrap}
+.ttd-pane{--ttd-time-width:46px}.ttd-ttscroll{scrollbar-gutter:stable}.ttd-tt .ttd-timecol{width:var(--ttd-time-width)}.ttd-tt th:first-child{position:sticky;left:0;z-index:2;background:var(--tt-header,#f4f4f4);font-size:11px;font-weight:500;vertical-align:middle;white-space:nowrap}
 .ttd-tt thead th:first-child{z-index:4}.ttd-tt td{height:28px;min-width:0}.ttd-hour td,.ttd-hour th{border-top:1px solid #777}
 .ttd-shell .ttd-card,.ttd-shell .ttd-empty,.ttd-shell .ttd-dbname{display:block;width:100%;border:0;min-height:23px;padding:0;background:transparent;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 .ttd-card strong{display:block;font-size:12px;line-height:1.25;font-weight:600}.ttd-tags{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
@@ -27,7 +27,7 @@
 .ttd-divider{background:#ddd;cursor:col-resize;touch-action:none;min-width:6px}.ttd-divider:hover,.ttd-divider:focus-visible{background:#999}
 .ttd-divider-y{height:6px;min-height:6px;cursor:row-resize;border-top:1px solid #171717}
 .ttd-wait{min-height:60px;max-height:65%;display:flex;flex-direction:column;flex-shrink:0;border-top:1px solid #171717}
-.ttd-waitgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ttd-waitgrid{flex:1;min-height:0;display:grid;grid-template-columns:var(--ttd-time-width) repeat(3,minmax(0,1fr));overflow:hidden;scrollbar-gutter:stable}.ttd-waitlabel{display:flex;align-items:flex-start;justify-content:center;padding:4px 0;border-right:1px solid var(--tt-border,#b6b6b6);background:var(--tt-header,#f4f4f4);font-size:11px}
 .ttd-queue{overflow:auto;min-width:0;min-height:0;border-right:1px solid var(--tt-border,#b6b6b6)}
 .ttd-queue h3{position:sticky;top:0;z-index:2;margin:0;padding:3px 4px;background:var(--tt-header,#f4f4f4);font-size:11px;border-bottom:1px solid var(--tt-border,#b6b6b6)}
 .ttd-queue h3 button{min-height:20px;font-size:10px;padding:1px 3px}.ttd-queueitem{border-bottom:1px solid #ddd;padding:3px 4px}
