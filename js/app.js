@@ -158,7 +158,8 @@ TT.App = (function () {
       const result = await IO.importTimetableCSV(file, summary => window.confirm(
         'TT取込: ' + summary.venueNames.join(' / ') + '、' + summary.slotCount + '枠、' +
         summary.placedCount + '配置、特殊枠（DB未一致）' + summary.specialCount +
-        '件。未一致名がチームの誤記ではないか確認し、現在のTTを置換しますか？'), true);
+        '件。\n未一致名: ' + (summary.specialNames.join(' / ') || 'なし') +
+        '\n未一致名がチームの誤記ではないか確認し、現在のTTを置換しますか？'), true);
       showDropSuccess(zoneEl, result.slotCount + ' slots, ' + result.placedCount + ' placed');
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
