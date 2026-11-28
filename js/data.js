@@ -610,6 +610,13 @@ TT.Data = (function () {
       counter: Math.max(Number(data._teamIdCounter) || 0, ...teams.map(t => Number(t.id.slice(5))))};
   }
 
+  function updateSettings(settings) {
+    const {counter, ...next} = prepareBackup({...state, settings, _teamIdCounter});
+    commitCandidate(next, counter, true);
+    emit('settings-changed');
+    return true;
+  }
+
   function restoreBackup(data, preview, persist = false) {
     const candidate = prepareBackup(data);
     const summary = {teamCount: candidate.teams.length, slotCount: Object.keys(candidate.timetable).length};
@@ -744,7 +751,7 @@ TT.Data = (function () {
     // 計算
     recalcTeam, recalcAllTeams, getThresholdViolations,
     // データ
-    loadDatabase, setTimetable, buildWaiting, restoreBackup,
+    loadDatabase, setTimetable, buildWaiting, restoreBackup, updateSettings,
     // 永続化
     saveToStorage, loadFromStorage, clearStorage,
     get saveStatus() { return saveStatus; },
