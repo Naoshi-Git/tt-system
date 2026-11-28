@@ -49,10 +49,10 @@ TT.Data = (function () {
 
   /** "H:MM" or "HH:MM" を分に変換 */
   function timeToMinutes(timeStr) {
-    if (!timeStr || timeStr === '-') return null;
-    const parts = timeStr.trim().split(':');
-    if (parts.length !== 2) return null;
-    return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    if (typeof timeStr !== 'string') return null;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim());
+    if (!m || Number(m[1]) > 24 || Number(m[2]) > 59 || (Number(m[1]) === 24 && Number(m[2]) !== 0)) return null;
+    return Number(m[1]) * 60 + Number(m[2]);
   }
 
   /** 分を "H:MM" に変換 */
@@ -95,6 +95,7 @@ TT.Data = (function () {
     const end = timeToMinutes(state.settings.endTime);
     const step = state.settings.slotDuration;
     const slots = [];
+    if (start == null || end == null || start > end || !Number.isInteger(step) || step <= 0) return slots;
     for (let m = start; m <= end; m += step) {
       slots.push(minutesToTime(m));
     }
@@ -136,10 +137,12 @@ TT.Data = (function () {
   function getVenueParticipation(team, venueIdx) {
     if (venueIdx === 0) return true; // メイン: 全チーム
     if (venueIdx === 1) { // サブ
-      return !team.sub || team.sub.includes('\u53c2\u52a0');
+      const value = (team.sub || '').trim();
+      return !value || (value.includes('参加') && !/不参加|参加しない|参加なし|参加しません/.test(value));
     }
     if (venueIdx === 2) { // パレ
-      return team.parade && !team.parade.includes('\u53c2\u52a0\u3057\u306a\u3044');
+      const value = (team.parade || '').trim();
+      return !!value && !/不参加|参加しない|参加なし|参加しません|^-$/.test(value);
     }
     return true;
   }
@@ -169,7 +172,7 @@ TT.Data = (function () {
 
   /** カードがチームかどうか */
   function isTeamCard(content) {
-    return content && content.startsWith('team_');
+    return typeof content === 'string' && content.startsWith('team_');
   }
 
   /** チームIDからTT上の位置を検索 */
@@ -207,10 +210,23 @@ TT.Data = (function () {
     placeCard(time2, vi2, card1);
   }
 
+  function validSlot(time, venueIdx) {
+    return Number.isInteger(venueIdx) && venueIdx >= 0 && venueIdx < state.settings.venues.length &&
+      generateTimeSlots().includes(time);
+  }
+
+  function rejectMove(message) {
+    emit('operation-error', message);
+    return false;
+  }
+
   /** カードを移動（元の場所をクリアして新しい場所に配置） */
   function moveCard(fromTime, fromVi, toTime, toVi) {
+    if (fromVi !== toVi || !validSlot(fromTime, fromVi) || !validSlot(toTime, toVi)) return rejectMove('Invalid move');
+    if (fromTime === toTime) return true;
     const existing = getCard(toTime, toVi);
     const moving = getCard(fromTime, fromVi);
+    if (!moving) return rejectMove('Source slot is empty');
 
     if (existing) {
       // 入れ替え
@@ -226,12 +242,15 @@ TT.Data = (function () {
 
   /** 待機エリアからTTへ移動（同一会場のみ） */
   function moveFromWaiting(teamId, toTime, toVi) {
+    if (!validSlot(toTime, toVi) || !getTeamById(teamId) || !(state.waitingArea[toVi] || []).includes(teamId))
+      return rejectMove('Invalid waiting team or destination');
     const existing = getCard(toTime, toVi);
+    if (existing && !isTeamCard(existing)) return rejectMove('Special event cannot be overwritten');
     if (existing) {
       // 入れ替え：既存を同一会場のwaitingへ
       if (isTeamCard(existing)) {
         if (!state.waitingArea[toVi]) state.waitingArea[toVi] = [];
-        state.waitingArea[toVi].push(existing);
+        if (!state.waitingArea[toVi].includes(existing)) state.waitingArea[toVi].push(existing);
       }
     }
     // 同一会場のwaitingから除去
@@ -248,7 +267,7 @@ TT.Data = (function () {
     const content = getCard(time, venueIdx);
     if (content && isTeamCard(content)) {
       if (!state.waitingArea[venueIdx]) state.waitingArea[venueIdx] = [];
-      state.waitingArea[venueIdx].push(content);
+      if (!state.waitingArea[venueIdx].includes(content)) state.waitingArea[venueIdx].push(content);
       removeCard(time, venueIdx);
       recalcAllTeams();
       emit('timetable-changed');
@@ -270,6 +289,11 @@ TT.Data = (function () {
       to: m.toTime,
       content: getCard(m.fromTime, venueIdx)
     }));
+    const sources = new Set(contents.map(c => c.from));
+    const targets = new Set(contents.map(c => c.to));
+    if (sources.size !== contents.length || targets.size !== contents.length ||
+      contents.some(c => !c.content || !validSlot(c.from, venueIdx) || !validSlot(c.to, venueIdx) ||
+        (getCard(c.to, venueIdx) && !sources.has(c.to)))) return rejectMove('Multiple move collision or invalid slot');
     // 2. Clear all source positions
     contents.forEach(c => removeCard(c.from, venueIdx));
     // 3. Place at new positions
@@ -286,7 +310,7 @@ TT.Data = (function () {
     times.forEach(time => {
       const content = getCard(time, venueIdx);
       if (content && isTeamCard(content)) {
-        state.waitingArea[venueIdx].push(content);
+        if (!state.waitingArea[venueIdx].includes(content)) state.waitingArea[venueIdx].push(content);
         removeCard(time, venueIdx);
       }
     });
@@ -296,7 +320,12 @@ TT.Data = (function () {
 
   /** 複数カードを待機エリアからTTへ一括配置 */
   function moveMultipleFromWaiting(teamIds, targetTimes, venueIdx) {
-    if (!state.waitingArea[venueIdx]) return;
+    const waiting = state.waitingArea[venueIdx] || [];
+    if (teamIds.length !== targetTimes.length || new Set(teamIds).size !== teamIds.length ||
+      new Set(targetTimes).size !== targetTimes.length ||
+      teamIds.some(id => !getTeamById(id) || !waiting.includes(id)) ||
+      targetTimes.some(t => !validSlot(t, venueIdx) || getCard(t, venueIdx)))
+      return rejectMove('Multiple waiting move collision or invalid slot');
     teamIds.forEach((teamId, i) => {
       if (i < targetTimes.length) {
         state.waitingArea[venueIdx] = state.waitingArea[venueIdx].filter(id => id !== teamId);
@@ -366,16 +395,23 @@ TT.Data = (function () {
 
   /** DatabaseのCSVデータを読み込み */
   function loadDatabase(rows) {
-    _teamIdCounter = 0;
-    state.teams = [];
-    state.waitingArea = {};
-
+    if (!Array.isArray(rows) || !rows.length) throw new Error('Database is empty');
+    const previous = new Map();
+    for (const team of state.teams) {
+      const name = team.name.trim();
+      if (!name || previous.has(name)) throw new Error('Existing database has ambiguous team names');
+      previous.set(name, team);
+    }
+    const seen = new Set();
+    let nextId = Math.max(_teamIdCounter, ...state.teams.map(t => Number(/^team_(\d+)$/.exec(t.id)?.[1] || 0)));
+    const candidates = [];
     rows.forEach(row => {
       // ヘッダー列名の取得（柔軟に対応）
       const name = row['\u30c1\u30fc\u30e0\u540d'] || row['name'] || '';
-      if (!name) return;
-
-      const team = createTeam({
+      if (typeof name !== 'string' || !name.trim()) throw new Error('Missing team name');
+      if (seen.has(name.trim())) throw new Error('Duplicate team name: ' + name.trim());
+      seen.add(name.trim());
+      const team = {
         name: name.trim(),
         block: (row['\u30d6\u30ed\u30c3\u30af'] || row['block'] || '').trim(),
         region: (row['\u5730\u57df'] || row['region'] || '').trim(),
@@ -384,12 +420,39 @@ TT.Data = (function () {
         sub: (row['\u30b5\u30d6'] || row['sub'] || '').trim(),
         memberCount: row['\u4eba\u6570'] || row['memberCount'] || 0,
         note: (row['TT\u914d\u616e\u9805\u76ee'] || row['note'] || '').trim(),
-        remarks: (row['\u5099\u8003'] || row['remarks'] || '').trim()
-      });
-      state.teams.push(team);
+        remarks: (row['\u5099\u8003'] || row['remarks'] || '').trim(),
+        slots: {}, intervals: {}
+      };
+      team.memberCount = parseInt(team.memberCount, 10) || 0;
+      team.id = previous.get(team.name)?.id || 'team_' + (++nextId);
+      candidates.push(team);
     });
-
+    const removed = [...previous.keys()].filter(name => !seen.has(name));
+    if (removed.length) throw new Error('Missing existing teams; possible rename/removal. Keep current data: ' + removed.join(', '));
+    const ids = new Set(candidates.map(t => t.id));
+    for (const row of Object.values(state.timetable)) {
+      for (const card of Object.values(row)) {
+        if (isTeamCard(card) && !ids.has(card)) throw new Error('Unresolved existing timetable reference');
+      }
+    }
+    const waiting = buildWaiting(candidates, state.timetable, state.settings.venues);
+    const summary = {count: candidates.length, added: candidates.length - previous.size, retained: previous.size};
+    if (arguments[1] && !arguments[1](summary)) throw new Error('Import cancelled');
+    state.teams = candidates;
+    state.waitingArea = waiting;
+    _teamIdCounter = nextId;
+    recalcAllTeams();
     emit('database-loaded');
+    return summary;
+  }
+
+  function buildWaiting(teams, timetable, venues) {
+    const waiting = {};
+    venues.forEach((_, vi) => {
+      const placed = new Set(Object.values(timetable).map(row => row[vi]));
+      waiting[vi] = teams.filter(t => getVenueParticipation(t, vi) && !placed.has(t.id)).map(t => t.id);
+    });
+    return waiting;
   }
 
   /** TTのCSVデータを読み込み */
@@ -438,8 +501,11 @@ TT.Data = (function () {
         _teamIdCounter: _teamIdCounter
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
     } catch (e) {
       console.warn('Failed to save state:', e);
+      emit('operation-error', 'Save failed. Export JSON backup before closing.');
+      return false;
     }
   }
 
@@ -452,7 +518,7 @@ TT.Data = (function () {
       state.teams = data.teams || [];
       state.timetable = data.timetable || {};
       state.waitingArea = data.waitingArea || {};
-      _teamIdCounter = data._teamIdCounter || state.teams.length;
+      _teamIdCounter = Math.max(Number(data._teamIdCounter) || 0, ...state.teams.map(t => Number(/^team_(\d+)$/.exec(t.id)?.[1] || 0)));
       recalcAllTeams();
       return true;
     } catch (e) {
@@ -518,7 +584,7 @@ TT.Data = (function () {
     // 計算
     recalcTeam, recalcAllTeams, getThresholdViolations,
     // データ
-    loadDatabase, setTimetable,
+    loadDatabase, setTimetable, buildWaiting,
     // 永続化
     saveToStorage, loadFromStorage, clearStorage,
     // 統計
