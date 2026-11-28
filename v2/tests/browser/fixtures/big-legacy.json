@@ -1,0 +1,1077 @@
+{
+ "schemaVersion": 1,
+ "exportDate": "2026-11-28T00:00:00.000Z",
+ "settings": {
+  "venues": [
+   "メイン",
+   "サブ",
+   "パレ"
+  ],
+  "slotDuration": 5,
+  "startTime": "9:00",
+  "endTime": "22:00",
+  "thresholds": {
+   "1>2": 60,
+   "2>3": 60
+  },
+  "tagVisibility": {
+   "block": true,
+   "region": true,
+   "members": true,
+   "judging": false,
+   "parade": false,
+   "note": true,
+   "remarks": false
+  }
+ },
+ "teams": [
+  {
+   "id": "team_1",
+   "name": "合成チーム01",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 11,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_2",
+   "name": "合成チーム02",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 12,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_3",
+   "name": "合成チーム03",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 13,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_4",
+   "name": "合成チーム04",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 14,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_5",
+   "name": "合成チーム05",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 15,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_6",
+   "name": "合成チーム06",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 16,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_7",
+   "name": "合成チーム07",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 17,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_8",
+   "name": "合成チーム08",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 18,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_9",
+   "name": "合成チーム09",
+   "block": "B",
+   "region": "4.その他",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 19,
+   "note": "",
+   "remarks": "車椅子配慮"
+  },
+  {
+   "id": "team_10",
+   "name": "合成チーム10",
+   "block": "C",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 20,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_11",
+   "name": "合成チーム11",
+   "block": "D",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 21,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_12",
+   "name": "合成チーム12",
+   "block": "A",
+   "region": "1.関西/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 22,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_13",
+   "name": "合成チーム13",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 23,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_14",
+   "name": "合成チーム14",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 24,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_15",
+   "name": "合成チーム15",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 25,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_16",
+   "name": "合成チーム16",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 26,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_17",
+   "name": "合成チーム17",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 27,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_18",
+   "name": "合成チーム18",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 28,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_19",
+   "name": "合成チーム19",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 29,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_20",
+   "name": "合成チーム20",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 30,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_21",
+   "name": "合成チーム21",
+   "block": "B",
+   "region": "4.その他",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 31,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_22",
+   "name": "合成チーム22",
+   "block": "C",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 32,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_23",
+   "name": "合成チーム23",
+   "block": "D",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 33,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_24",
+   "name": "合成チーム24",
+   "block": "A",
+   "region": "1.関西/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 34,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_25",
+   "name": "合成チーム25",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 10,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_26",
+   "name": "合成チーム26",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 11,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_27",
+   "name": "合成チーム27",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 12,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_28",
+   "name": "合成チーム28",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 13,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_29",
+   "name": "合成チーム29",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 14,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_30",
+   "name": "合成チーム30",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 15,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_31",
+   "name": "合成チーム31",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 16,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_32",
+   "name": "合成チーム32",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 17,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_33",
+   "name": "合成チーム33",
+   "block": "B",
+   "region": "4.その他",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 18,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_34",
+   "name": "合成チーム34",
+   "block": "C",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 19,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_35",
+   "name": "合成チーム35",
+   "block": "D",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 20,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_36",
+   "name": "合成チーム36",
+   "block": "A",
+   "region": "1.関西/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 21,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_37",
+   "name": "合成チーム37",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 22,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_38",
+   "name": "合成チーム38",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 23,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_39",
+   "name": "合成チーム39",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 24,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_40",
+   "name": "合成チーム40",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 25,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_41",
+   "name": "合成チーム41",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 26,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_42",
+   "name": "合成チーム42",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 27,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_43",
+   "name": "合成チーム43",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 28,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_44",
+   "name": "合成チーム44",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 29,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_45",
+   "name": "合成チーム45",
+   "block": "B",
+   "region": "4.その他",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 30,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_46",
+   "name": "合成チーム46",
+   "block": "C",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 31,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_47",
+   "name": "合成チーム47",
+   "block": "D",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 32,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_48",
+   "name": "合成チーム48",
+   "block": "A",
+   "region": "1.関西/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 33,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_49",
+   "name": "合成チーム49",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 34,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_50",
+   "name": "合成チーム50",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 10,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_51",
+   "name": "合成チーム51",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 11,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_52",
+   "name": "合成チーム52",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 12,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_53",
+   "name": "合成チーム53",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 13,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_54",
+   "name": "合成チーム54",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 14,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_55",
+   "name": "合成チーム55",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 15,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_56",
+   "name": "合成チーム56",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 16,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_57",
+   "name": "合成チーム57",
+   "block": "B",
+   "region": "4.その他",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 17,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_58",
+   "name": "合成チーム58",
+   "block": "C",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 18,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_59",
+   "name": "合成チーム59",
+   "block": "D",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 19,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_60",
+   "name": "合成チーム60",
+   "block": "A",
+   "region": "1.関西/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 20,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_61",
+   "name": "合成チーム61",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 21,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_62",
+   "name": "合成チーム62",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 22,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_63",
+   "name": "合成チーム63",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 23,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_64",
+   "name": "合成チーム64",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 24,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_65",
+   "name": "合成チーム65",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 25,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_66",
+   "name": "合成チーム66",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 26,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_67",
+   "name": "合成チーム67",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 27,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_68",
+   "name": "合成チーム68",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 28,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_69",
+   "name": "合成チーム69",
+   "block": "B",
+   "region": "4.その他",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 29,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_70",
+   "name": "合成チーム70",
+   "block": "C",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 30,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_71",
+   "name": "合成チーム71",
+   "block": "D",
+   "region": "4.その他",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 31,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_72",
+   "name": "合成チーム72",
+   "block": "A",
+   "region": "1.関西/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 32,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_73",
+   "name": "合成チーム73",
+   "block": "B",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 33,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_74",
+   "name": "合成チーム74",
+   "block": "C",
+   "region": "1.関西/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 34,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_75",
+   "name": "合成チーム75",
+   "block": "D",
+   "region": "2.関西/一般",
+   "mainJudging": "希望する",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 10,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_76",
+   "name": "合成チーム76",
+   "block": "A",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加しない",
+   "memberCount": 11,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_77",
+   "name": "合成大学YOSAKOIソーランサークル・テストチーム・ロングネーム",
+   "block": "B",
+   "region": "2.関西/一般",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加する",
+   "memberCount": 12,
+   "note": "午前希望",
+   "remarks": ""
+  },
+  {
+   "id": "team_78",
+   "name": "合成チーム・セブンティエイト（長めの名称テスト用）",
+   "block": "C",
+   "region": "3.中部/学生",
+   "mainJudging": "希望する",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 13,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_79",
+   "name": "合成チーム79",
+   "block": "D",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加しない",
+   "sub": "参加しない",
+   "memberCount": 14,
+   "note": "",
+   "remarks": ""
+  },
+  {
+   "id": "team_80",
+   "name": "合成チーム80",
+   "block": "A",
+   "region": "3.中部/学生",
+   "mainJudging": "希望しない",
+   "parade": "参加する",
+   "sub": "参加する",
+   "memberCount": 15,
+   "note": "",
+   "remarks": ""
+  }
+ ],
+ "timetable": {
+  "9:00": {
+   "0": "team_1",
+   "1": "special:開会式"
+  },
+  "9:10": {
+   "0": "team_2"
+  },
+  "9:20": {
+   "0": "team_3"
+  },
+  "9:30": {
+   "0": "team_4"
+  },
+  "9:40": {
+   "0": "team_5"
+  },
+  "9:50": {
+   "0": "team_6",
+   "1": "team_3"
+  },
+  "10:00": {
+   "0": "special:休憩"
+  },
+  "10:10": {
+   "0": "team_7"
+  },
+  "10:20": {
+   "0": "team_9"
+  },
+  "10:30": {
+   "0": "team_10"
+  },
+  "10:40": {
+   "0": "team_11"
+  },
+  "10:50": {
+   "0": "team_12",
+   "1": "team_9"
+  },
+  "11:00": {
+   "0": "team_13",
+   "2": "team_2"
+  },
+  "11:10": {
+   "0": "team_14"
+  },
+  "11:20": {
+   "0": "team_15"
+  },
+  "11:30": {
+   "0": "team_16",
+   "2": "team_6"
+  },
+  "11:40": {
+   "0": "team_17"
+  },
+  "11:50": {
+   "0": "team_18"
+  },
+  "12:00": {
+   "0": "team_19",
+   "2": "team_10"
+  },
+  "12:10": {
+   "0": "team_20"
+  },
+  "9:35": {
+   "1": "team_1"
+  },
+  "10:05": {
+   "1": "team_6"
+  },
+  "10:35": {
+   "1": "team_12"
+  },
+  "11:15": {
+   "2": "team_4"
+  },
+  "11:45": {
+   "2": "team_8"
+  }
+ },
+ "waitingArea": {
+  "0": [],
+  "1": [],
+  "2": []
+ }
+}
