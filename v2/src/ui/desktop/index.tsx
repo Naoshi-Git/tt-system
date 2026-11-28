@@ -33,8 +33,8 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   const [query,setQuery]=useState('');
   const [block,setBlock]=useState('');
   const [sort,setSort]=useState({col:0,asc:true});
-  const [width,setWidth]=useState(56);
-  const [waitHeight,setWaitHeight]=useState(160);
+  const [width,setWidth]=useState(45);
+  const [waitHeight,setWaitHeight]=useState(112);
   const [fold,setFold]=useState(false);
   const [selection,setSelection]=useState<Source[]>([]);
   const [targeting,setTargeting]=useState(false);
@@ -55,6 +55,17 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   const [failed,setFailed]=useState(false);
   const workspace=useRef<HTMLDivElement>(null);
   const leftPane=useRef<HTMLElement>(null);
+  const ttScroll=useRef<HTMLDivElement>(null);
+  // Use the actual TT scrollbar gutter, including overlay-scrollbar environments.
+  useEffect(()=>{
+    const pane=leftPane.current, scroll=ttScroll.current;
+    if(!pane||!scroll)return;
+    const sync=()=>pane.style.setProperty('--ttd-scroll-gutter',Math.max(0,scroll.offsetWidth-scroll.clientWidth)+'px');
+    sync();
+    const observer=new ResizeObserver(sync);
+    observer.observe(scroll);
+    return()=>observer.disconnect();
+  },[]);
   const byId=useMemo(()=>new Map(entries.map(e=>[e.entry.id,e])),[entries]);
   const slotById=useMemo(()=>new Map(slots.map(s=>[s.id,s])),[slots]);
   const rows=useMemo(()=>{
@@ -191,13 +202,13 @@ export function DesktopView({snapshot,controller}:ViewProps) {
     </header>
     <div className="ttd-toolbar"><input type="search" aria-label="チーム検索" placeholder="チーム名・地域・配慮項目" value={query} onChange={e=>setQuery(e.target.value)}/>
       <select aria-label="ブロック絞込" value={block} onChange={e=>setBlock(e.target.value)}><option value="">全ブロック</option>{blocks.map(b=><option key={b}>{b}</option>)}</select>
-      <span className="ttd-muted">{db.length}/{entries.length} チーム</span><span className="ttd-spacer"/>
+      <span className="ttd-spacer"/>
       <button disabled={busy||!snapshot.canUndo} onClick={()=>void history('undo')}>元に戻す</button><button disabled={busy||!snapshot.canRedo} onClick={()=>void history('redo')}>やり直す</button>
       <button className={snapshot.warnings.length?'ttd-warn':''} onClick={()=>setModal('warnings')}>警告 {snapshot.warnings.length}</button><button onClick={()=>setFold(v=>!v)}>{fold?'待機を展開':'待機を折畳'}</button>
     </div>
     <main ref={workspace} className="ttd-work" style={{gridTemplateColumns:'minmax(0,'+width+'fr) 6px minmax(0,'+(100-width)+'fr)'}}>
       <section className="ttd-pane" ref={leftPane}><header className="ttd-panelhead"><h2>タイムテーブル · 全3会場</h2><span className="ttd-muted">{slots.filter(s=>s.occupancy.kind==='entry').length} 配置</span></header>
-        <div className="ttd-scroll ttd-ttscroll"><table className="ttd-table ttd-tt"><colgroup><col className="ttd-timecol"/>{venues.map(v=><col key={v.id}/>)}</colgroup><thead><tr><th scope="col">時刻</th>{venues.map(v=><th key={v.id} scope="col">{v.name}</th>)}</tr></thead>
+        <div className="ttd-scroll ttd-ttscroll" ref={ttScroll}><table className="ttd-table ttd-tt"><colgroup><col className="ttd-timecol"/>{venues.map(v=><col key={v.id}/>)}</colgroup><thead><tr><th scope="col">時刻</th>{venues.map(v=><th key={v.id} scope="col">{v.name}</th>)}</tr></thead>
           <tbody>{rows.map(([minute,row])=><tr key={minute} className={minute%60===0?'ttd-hour':''}><th scope="row">{clock(minute)}</th>{venues.map(v=>{
             const s=row.get(v.id);if(!s)return <td key={v.id} className="ttd-missing" aria-label="枠なし">—</td>;
             const key='slot:'+s.id;const source:Source={kind:'slot',slotId:s.id};const dest:Destination=source;
@@ -206,13 +217,13 @@ export function DesktopView({snapshot,controller}:ViewProps) {
               {entry?card(entry,source):occ.kind==='special'?<button type="button" className={'ttd-card ttd-special'+(selectedKeys.has(sourceKey(source))?' ttd-selected':'')} draggable={!occ.locked&&!busy} aria-pressed={selectedKeys.has(sourceKey(source))} onDragStart={ev=>startDrag(ev,source)} onDragEnd={endDrag} onClick={()=>targeting?void move(selection,dest):showSpecial(s)} title="特殊枠を編集">{occ.locked?'🔒 ':''}{occ.label}</button>:occ.kind==='entry'?<span className="ttd-warn">不明なチーム</span>:<button type="button" className="ttd-empty" disabled={busy} aria-label={clock(minute)+' '+v.name+(targeting?' に移動':' 特殊枠を作成')} onClick={()=>targeting?void move(selection,dest):showSpecial(s)}>＋</button>}
             </td>;
           })}</tr>)}</tbody></table>{!rows.length&&<p className="ttd-muted ttd-pad">TT CSV または JSON を読み込んでください。</p>}</div>
-        {!fold&&<section className="ttd-wait" style={{height:waitHeight}}><div role="separator" tabIndex={0} aria-label="待機エリアの高さ" aria-orientation="horizontal" aria-valuemin={60} aria-valuemax={500} aria-valuenow={waitHeight} className="ttd-divider ttd-divider-y" onPointerDown={e=>resize(e,'y')} onKeyDown={e=>resizeKey(e,'y')}/><header className="ttd-panelhead"><h2>会場別待機</h2><span className="ttd-muted">{countWaiting} 件</span></header>
-          <div className="ttd-waitgrid"><div className="ttd-waitlabel" aria-hidden="true">待機</div>{venues.map(v=>{const key='wait:'+v.id;const ids=waiting[v.id]??[];const dest:Destination={kind:'waiting',venueId:v.id};return <section key={v.id} className={'ttd-queue'+(hover===key?' ttd-drop':'')} {...dropProps(dest,key)}><h3>{v.name} ({ids.length}) {targeting&&<button onClick={()=>void move(selection,dest)}>ここへ戻す</button>}</h3>{ids.map(id=>{const e=byId.get(id);return e?<div key={id} className="ttd-queueitem">{card(e,{kind:'waiting',venueId:v.id,entryId:id})}</div>:<div key={id} className="ttd-warn">不明なチーム</div>;})}</section>;})}</div>
+        {!fold&&<section className="ttd-wait" aria-label="会場別待機" style={{height:waitHeight}}><div role="separator" tabIndex={0} aria-label="待機エリアの高さ" aria-orientation="horizontal" aria-valuemin={60} aria-valuemax={500} aria-valuenow={waitHeight} className="ttd-divider ttd-divider-y" onPointerDown={e=>resize(e,'y')} onKeyDown={e=>resizeKey(e,'y')}/>
+          <div className="ttd-waitgrid"><div className="ttd-waitlabel"><span>待機</span><span className="ttd-muted">{countWaiting}件</span></div>{venues.map(v=>{const key='wait:'+v.id;const ids=waiting[v.id]??[];const dest:Destination={kind:'waiting',venueId:v.id};return <section key={v.id} className={'ttd-queue'+(hover===key?' ttd-drop':'')} {...dropProps(dest,key)}><h3>{v.name} ({ids.length}) {targeting&&<button onClick={()=>void move(selection,dest)}>ここへ戻す</button>}</h3>{ids.map(id=>{const e=byId.get(id);return e?<div key={id} className="ttd-queueitem">{card(e,{kind:'waiting',venueId:v.id,entryId:id})}</div>:<div key={id} className="ttd-warn">不明なチーム</div>;})}</section>;})}</div>
         </section>}
       </section>
       <div role="separator" tabIndex={0} aria-label="TTとDBの幅" aria-orientation="vertical" aria-valuemin={25} aria-valuemax={75} aria-valuenow={Math.round(width)} className="ttd-divider" onPointerDown={e=>resize(e,'x')} onKeyDown={e=>resizeKey(e,'x')}/>
       <section className="ttd-pane"><header className="ttd-panelhead"><h2>チームデータベース</h2><span className="ttd-muted">{db.length} / {entries.length}件</span></header>
-        <div className="ttd-scroll"><table className="ttd-table ttd-db"><thead><tr>{labels.map((l,i)=><th key={i} scope="col" aria-sort={sort.col===i?(sort.asc?'ascending':'descending'):'none'}><button onClick={()=>setSort(old=>({col:i,asc:old.col===i?!old.asc:true}))}>{l} {sort.col===i?(sort.asc?'↑':'↓'):'↕'}</button></th>)}</tr></thead><tbody>{db.map(({e,v})=><tr key={e.entry.id}>{v.map((x,i)=><td key={i} title={String(x??'')}>{i===0?<button className="ttd-dbname" onClick={()=>showDetail(e.entry.id)}>{e.team.name}{e.warnings.length>0&&<Tag warning>⚠ {e.warnings.length}</Tag>}</button>:cellValue(x,i,e)}</td>)}</tr>)}</tbody></table>{!db.length&&<p className="ttd-muted ttd-pad">該当チームなし</p>}</div>
+        <div className="ttd-scroll"><table className="ttd-table ttd-db"><colgroup>{labels.map((_,i)=><col key={i}/>)}</colgroup><thead><tr>{labels.map((l,i)=><th key={i} scope="col" aria-sort={sort.col===i?(sort.asc?'ascending':'descending'):'none'}><button onClick={()=>setSort(old=>({col:i,asc:old.col===i?!old.asc:true}))}>{l} {sort.col===i?(sort.asc?'↑':'↓'):'↕'}</button></th>)}</tr></thead><tbody>{db.map(({e,v})=><tr key={e.entry.id}>{v.map((x,i)=><td key={i} title={String(x??'')}>{i===0?<button className="ttd-dbname" onClick={()=>showDetail(e.entry.id)}>{e.team.name}{e.warnings.length>0&&<Tag warning>⚠ {e.warnings.length}</Tag>}</button>:cellValue(x,i,e)}</td>)}</tr>)}</tbody></table>{!db.length&&<p className="ttd-muted ttd-pad">該当チームなし</p>}</div>
       </section>
     </main>
     {!!selection.length&&<div className="ttd-selection"><strong>{selection.length}件選択</strong><button disabled={busy} aria-pressed={targeting} onClick={()=>setTargeting(t=>!t)}>移動先を選択</button><button disabled={busy} onClick={clearSelection}>解除</button><span>{targeting?'移動先のTT枠または待機を選択':'Ctrl / Command で複数選択 · ドラッグで移動'}</span></div>}
