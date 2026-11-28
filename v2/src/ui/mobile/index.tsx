@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { EntryView, EntryId, ExportKind, ImportKind, Preview, Snapshot, ViewProps, Warning } from "../../contract";
 import { chronologicalAppearances, collectWarnings, formatMinute, matchesEntry, previewIsCurrent, timetableRows, warningKey } from "./model";
+import {errorText,isStorageConflict,reloadLatest} from "../shared";
 import "../tokens.css";
 import "./mobile.css";
 
@@ -22,7 +23,6 @@ const exports: { id: ExportKind; label: string }[] = [
   { id: "tt-csv", label: "タイムテーブル CSV" }, { id: "db-template", label: "DB CSV テンプレート" },
   { id: "tt-template", label: "TT CSV テンプレート" },
 ];
-const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 const venueName = (snapshot: Snapshot, id: string) => snapshot.event.venues.find(v => v.id === id)?.name ?? id;
 
 function Tags({ view, snapshot, compact = false, hasWarning = false }: { view: EntryView; snapshot: Snapshot; compact?: boolean; hasWarning?: boolean }) {
@@ -93,7 +93,7 @@ function TeamDetail({ view, snapshot, warnings }: { view: EntryView; snapshot: S
     })}</dl>
     <h3>出演間隔・警告</h3>
     <p>基準：{snapshot.event.settings.thresholds.join(" / ")}分</p>
-    {warnings.length ? <ul className="ttm-messages">{warnings.map(w => <li key={warningKey(w)}>{w.severity === "error" ? "エラー" : "警告"}：{w.message}</li>)}</ul> : <p>警告なし</p>}
+    {warnings.length ? <ul className="ttm-messages">{warnings.map(w => <li key={warningKey(w)}>{w.severity === "error" ? "エラー" : "警告"}：{errorText(w.message)}</li>)}</ul> : <p>警告なし</p>}
   </>;
 }
 
@@ -173,7 +173,7 @@ export function MobileView({ snapshot, controller }: ViewProps) {
       const result = await controller.commitPreview(pending.preview.token, pending.preview.revision);
       setPending(null);
       if (result.ok) { setMessage("読み込みが完了しました。"); setPage("tt"); setQuery(""); setBlock(""); }
-      else setError("読み込みに失敗しました：" + result.error + "。再度ファイルを選択してください。");
+      else setError("読み込みに失敗しました：" + errorText(result.error) + "。再度ファイルを選択してください。");
     } catch (cause) { setPending(null); setError("読み込みに失敗しました：" + errorText(cause)); }
     finally { setBusy(false); }
   }
@@ -198,11 +198,11 @@ export function MobileView({ snapshot, controller }: ViewProps) {
   }
   async function discardPending() {
     if (!window.confirm("保存に失敗した読込を破棄しますか？")) return;
-    setBusy(true); try { const result=await controller.discardPending(); if(!result.ok)setError(result.error);else {setPending(null);setError("");setMessage("未保存の変更を破棄しました。");} } catch(cause){setError(errorText(cause));} finally{setBusy(false);}
+    setBusy(true); try { const result=await controller.discardPending(); if(!result.ok)setError(errorText(result.error));else {setPending(null);setError("");setMessage("未保存の変更を破棄しました。");} } catch(cause){setError(errorText(cause));} finally{setBusy(false);}
   }
   async function retrySave() {
     setBusy(true); setError(""); setMessage("");
-    try { const result = await controller.retrySave(); if (!result.ok) setError(result.error); }
+    try { const result = await controller.retrySave(); if (!result.ok) setError(errorText(result.error)); }
     catch (cause) { setError(errorText(cause)); }
     finally { setBusy(false); }
   }
@@ -225,8 +225,8 @@ export function MobileView({ snapshot, controller }: ViewProps) {
     </div>
     {snapshot.saveStatus !== "saved" && <div className="ttm-save" role="status">
       {snapshot.saveStatus === "saving" ? "保存中…" : snapshot.saveStatus === "error" ? "保存エラー" : "未保存"}
-      {snapshot.saveError && <span>：{snapshot.saveError}</span>}
-      {(snapshot.saveStatus === "error" || snapshot.saveStatus === "unsaved") && <><button type="button" disabled={busy} onClick={()=>void retrySave()}>再試行</button><button type="button" disabled={busy} onClick={()=>void discardPending()}>破棄</button></>}
+      {snapshot.saveError && <span>：{errorText(snapshot.saveError)}</span>}
+      {(snapshot.saveStatus === "error" || snapshot.saveStatus === "unsaved") && <>{isStorageConflict(snapshot.saveError)?<button type="button" disabled={busy} onClick={reloadLatest}>最新状態を再読込</button>:<><button type="button" disabled={busy} onClick={()=>void retrySave()}>再試行</button><button type="button" disabled={busy} onClick={()=>void discardPending()}>破棄</button></>}</>}
     </div>}
     {!modal && error && <p role="alert" className="ttm-error">{error}</p>}
     <main ref={scroll} className="ttm-scroll" aria-label={pages.find(p=>p.id===page)?.label}>
@@ -273,13 +273,13 @@ export function MobileView({ snapshot, controller }: ViewProps) {
         {pending && <section className="ttm-preview" aria-label="取込内容の確認">
           <h3>取込確認：{pending.filename}</h3>
           {pending.preview.changes.length ? <ul className="ttm-messages">{pending.preview.changes.map((change,i)=><li key={i}>{change}</li>)}</ul> : <p>変更内容の詳細なし</p>}
-          {!!pending.preview.warnings.length && <ul className="ttm-messages">{pending.preview.warnings.map((w,i)=><li key={i}>{w.severity==="error"?"エラー":"警告"}：{w.message}</li>)}</ul>}
+          {!!pending.preview.warnings.length && <ul className="ttm-messages">{pending.preview.warnings.map((w,i)=><li key={i}>{w.severity==="error"?"エラー":"警告"}：{errorText(w.message)}</li>)}</ul>}
           {!pendingCurrent && <p role="alert" className="ttm-error">確認後にデータが変わりました。再選択してください。</p>}
           {pendingValid && <p>現在のデータに変更・置換を適用します。内容を確認してください。</p>}
           <div className="ttm-actions"><button type="button" disabled={busy} onClick={()=>{setPending(null);setError("");}}>取消</button><button className="ttm-primary" type="button" disabled={busy || !pendingValid || !pendingCurrent} onClick={()=>void commitImport()}>確認して読み込む</button></div>
         </section>}
       </>}
-      {modal.kind === "export" && <><p>現在のデータをファイルとして保存します。</p>{exports.map(kind=><button className="ttm-export" type="button" key={kind.id} disabled={busy} onClick={()=>void download(kind.id)}>{kind.label}</button>)}</>}
+      {modal.kind === "export" && <><p>JSONは全イベント・保護枠を保持します。CSVでは保護フラグが失われます。旧版への移行はDB CSVとTT CSVを使用してください。</p>{exports.map(kind=><button className="ttm-export" type="button" key={kind.id} disabled={busy} onClick={()=>void download(kind.id)}>{kind.label}</button>)}</>}
       {busy && <p role="status">処理中…</p>}
       {error && <p role="alert" className="ttm-error">{error}</p>}
       {message && <p role="status">{message}</p>}

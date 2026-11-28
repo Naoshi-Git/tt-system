@@ -4,12 +4,7 @@ export function formatMinute(minute: number): string {
   return String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
 }
 
-export function matchesEntry(view: EntryView, query: string, block: string): boolean {
-  const { team, entry } = view;
-  const normalize = (value: string) => value.normalize("NFKC").toLocaleLowerCase("ja");
-  const haystack = normalize([team.name, team.region, entry.block, entry.note, entry.remarks].join(" "));
-  return (!block || entry.block === block) && normalize(query).trim().split(/\s+/).every(word => haystack.includes(word));
-}
+export {matchesEntry} from '../shared';
 
 /** Union of actual slot minutes, not a generated regular grid: legacy times can differ. */
 export function timetableRows(slots: readonly Slot[], venueIds: readonly VenueId[]) {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import type { ViewProps, EntryView, Slot, Source, Destination, Command, Preview, Result, ImportKind, ExportKind, EventSettings, TagKey, VenueId } from '../../contract';
+import {matchesEntry,errorText,isStorageConflict,reloadLatest} from '../shared';
 import '../tokens.css';
 import './desktop.css';
 
@@ -11,7 +12,6 @@ const imports: [ImportKind,string][] = [['db-csv','① Database CSV'],['tt-csv',
 const clock = (m: number) => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const sourceKey = (s: Source) => s.kind==='slot' ? JSON.stringify(['slot',s.slotId]) : JSON.stringify(['waiting',s.venueId,s.entryId]);
 const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n));
-const errorText = (e:unknown) => e instanceof Error ? e.message : String(e);
 type Modal = 'import'|'export'|'settings'|'warnings'|'detail'|'special'|'clear'|null;
 type Value = string|number|null;
 const compare = (a:Value,b:Value) => a===null ? (b===null?0:1) : b===null ? -1 : typeof a==='number' && typeof b==='number' ? a-b : String(a).localeCompare(String(b),'ja',{numeric:true});
@@ -63,7 +63,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
     return [...map.entries()].sort((a,b)=>a[0]-b[0]);
   },[slots]);
   const blocks=useMemo(()=>[...new Set(entries.map(e=>e.entry.block).filter(Boolean))].sort(),[entries]);
-  const matches=(e:EntryView)=> (!block||e.entry.block===block) && [e.team.name,e.team.region,e.entry.block,e.entry.note,e.entry.remarks,e.entry.mainJudging,e.entry.parade,e.entry.sub].join(' ').normalize('NFKC').toLocaleLowerCase().includes(query.trim().normalize('NFKC').toLocaleLowerCase());
+  const matches=(e:EntryView)=>matchesEntry(e,query,block);
   const values=(e:EntryView):Value[]=>[e.team.name,e.entry.block,e.team.region,e.entry.mainJudging,e.entry.parade,e.entry.sub,e.entry.memberCount,...venues.map(v=>e.appearances.find(a=>a.venueId===v.id)?.minute??null),e.intervals[0]??null,e.intervals[1]??null,e.entry.note,e.entry.remarks];
   const labels=['チーム名','ブロック','地域','メイン審査','パレード','サブ','人数',...venues.map(v=>v.name),'1→2','2→3','TT配慮','備考'];
   const db=entries.filter(matches).map(e=>({e,v:values(e)})).sort((a,b)=>(sort.asc?1:-1)*compare(a.v[sort.col]??null,b.v[sort.col]??null)||a.e.entry.id.localeCompare(b.e.entry.id));
@@ -81,11 +81,11 @@ export function DesktopView({snapshot,controller}:ViewProps) {
     try{return await fn();}catch(e){report(errorText(e),true);return false;}finally{locked.current=false;setBusy(false);}
   };
   const checkResult=(res:Result,success:string)=>{
-    if(!res.ok){report(res.error,true);return false;}
+    if(!res.ok){report(errorText(res.error),true);return false;}
     report(success);return true;
   };
   const applyPreview=async(p:Preview,expected:number,confirmLabel?:string)=>{
-    const lines=[...p.changes,...p.warnings.map(w=>w.message)];
+    const lines=[...p.changes,...p.warnings.map(w=>errorText(w.message))];
     if(!p.valid || p.revision!==expected || controller.getSnapshot().revision!==expected){report(lines.join(' / ')||'操作を実行できません。再試行してください。',true);return false;}
     if(confirmLabel || p.warnings.length){
       if(!window.confirm([confirmLabel||'警告を確認して操作を続けますか？',...lines].join('\n')))return false;
@@ -146,7 +146,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   const close=()=>setModal(null);
   const importFile=(kind:ImportKind,file:File)=>run(async()=>{
     const bytes=new Uint8Array(await file.arrayBuffer());
-    return applyPreview(await controller.previewImport(kind,bytes,revision),revision,'「'+file.name+'」を読み込みます。変更内容を確認してください。');
+    const ok=await applyPreview(await controller.previewImport(kind,bytes,revision),revision,'「'+file.name+'」を読み込みます。変更内容を確認してください。');if(ok&&kind==='json')setModal(null);return ok;
   });
   const download=(kind:ExportKind)=>run(async()=>{
     const file=await controller.exportFile(kind);
@@ -216,12 +216,12 @@ export function DesktopView({snapshot,controller}:ViewProps) {
       </section>
     </main>
     {!!selection.length&&<div className="ttd-selection"><strong>{selection.length}件選択</strong><button disabled={busy} aria-pressed={targeting} onClick={()=>setTargeting(t=>!t)}>移動先を選択</button><button disabled={busy} onClick={clearSelection}>解除</button><span>{targeting?'移動先のTT枠または待機を選択':'Ctrl / Command で複数選択 · ドラッグで移動'}</span></div>}
-    <footer className="ttd-status"><strong className={snapshot.saveStatus==='error'||snapshot.saveStatus==='unsaved'?'ttd-warn':''}>{status}</strong>{(snapshot.saveStatus==='error'||snapshot.saveStatus==='unsaved')&&<><button disabled={busy} onClick={()=>void retry()}>保存を再試行</button><button disabled={busy} onClick={()=>void discard()}>未保存変更を破棄</button></>}<span role="status">{snapshot.saveError}</span><span className="ttd-spacer"/><span>revision {revision}</span></footer>
+    <footer className="ttd-status"><strong className={snapshot.saveStatus==='error'||snapshot.saveStatus==='unsaved'?'ttd-warn':''}>{status}</strong>{(snapshot.saveStatus==='error'||snapshot.saveStatus==='unsaved')&&<>{isStorageConflict(snapshot.saveError)?<button disabled={busy} onClick={reloadLatest}>最新状態を再読込</button>:<><button disabled={busy} onClick={()=>void retry()}>保存を再試行</button><button disabled={busy} onClick={()=>void discard()}>未保存変更を破棄</button></>}</>}<span role="status">{snapshot.saveError&&errorText(snapshot.saveError)}</span><span className="ttd-spacer"/><span>revision {revision}</span></footer>
     {message&&<div className={'ttd-message'+(failed?' ttd-warn':'')} role={failed?'alert':'status'}>{message}<button onClick={()=>report('')}>閉じる</button></div>}
     {modal&&<Dialog title={{import:'データ読込',export:'データ書出',settings:'設定',warnings:'出演間隔・警告',detail:'チーム詳細',special:'特殊枠',clear:'全データクリア'}[modal]} onClose={close} busy={busy}>
       {message&&<p role={failed?'alert':'status'} className={failed?'ttd-warn':''}>{message}</p>}
       {modal==='import'&&<><p>Database CSV → Timetable CSV の順、または JSON で復元。変更前に確認します。</p>{imports.map(([kind,label])=><label key={kind} className="ttd-file" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&!busy)void importFile(kind,f);}}>{label}<input type="file" disabled={busy} accept={kind==='json'?'.json':'.csv'} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void importFile(kind,f);}}/></label>)}</>}
-      {modal==='export'&&<div className="ttd-actions">{exports.map(([k,label])=><button key={k} disabled={busy} onClick={()=>void download(k)}>{label}</button>)}</div>}
+      {modal==='export'&&<><p>JSONは全イベント・保護枠を保持します。旧版への移行はDB CSVとTT CSVを使用してください（CSVでは保護フラグが失われます）。</p><div className="ttd-actions">{exports.map(([k,label])=><button key={k} disabled={busy} onClick={()=>void download(k)}>{label}</button>)}</div></>}
       {modal==='settings'&&<form onSubmit={async e=>{e.preventDefault();if(await command({kind:'settings',venueNames:names,settings},undefined,modalRevision.current))close();}}>
         <fieldset disabled={busy}><legend>会場名</legend>{names.map((n,i)=><label key={i}>会場 {i+1}<input required value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x) as [string,string,string])}/></label>)}</fieldset>
         <fieldset disabled={busy}><legend>出演間隔（分）</legend>{settings.thresholds.map((n,i)=><label key={i}>{i+1}→{i+2}<input type="number" required min={0} step={1} value={Number.isFinite(n)?n:''} onChange={e=>setSettings(old=>({...old,thresholds:old.thresholds.map((x,j)=>i===j?e.target.valueAsNumber:x) as [number,number]}))}/></label>)}</fieldset>

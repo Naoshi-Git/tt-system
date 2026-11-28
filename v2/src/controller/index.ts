@@ -5,10 +5,10 @@ import {openRepository,type Repository} from '../persistence';
 const error=(e:unknown)=>e instanceof Error?e.message:String(e);
 const fail=(e:unknown):Result=>({ok:false,error:error(e)});
 type Pending={next:Workspace;undo:Workspace[];redo:Workspace[]};
-export function createController(repository:Repository,initial:Workspace):TTController {
+export function createController(repository:Repository,initial:Workspace,recoveryNotice?:string):TTController {
 let current=clone(validate(initial)),undoStack:Workspace[]=[],redoStack:Workspace[]=[],status:Snapshot['saveStatus']='saved',saveError:string|undefined,pending:Pending|undefined,busy=false;
 const listeners=new Set<()=>void>(),previews=new Map<string,{revision:number;next:Workspace}>();
-function makeSnapshot():Snapshot{const d=active(current);return clone({schemaVersion:2,revision:current.revision,event:d.event,events:current.events.map(e=>({id:e.event.id,name:e.event.name})),teams:d.teams,...derive(d),slots:d.slots,canUndo:undoStack.length>0,canRedo:redoStack.length>0,saveStatus:status,saveError});}
+function makeSnapshot():Snapshot{const d=active(current);return clone({schemaVersion:2,revision:current.revision,event:d.event,events:current.events.map(e=>({id:e.event.id,name:e.event.name})),teams:d.teams,...derive(d),slots:d.slots,canUndo:undoStack.length>0,canRedo:redoStack.length>0,saveStatus:status,saveError,recoveryNotice});}
 let snapshot=makeSnapshot();
 function publish(){snapshot=makeSnapshot();for(const f of listeners){try{f();}catch(e){console.error(e);}}}
 function check(revision:number){if(busy||pending)throw Error('Save pending; retry before editing');if(revision!==current.revision)throw Error('Stale revision');}
@@ -16,7 +16,7 @@ function preview(revision:number,work:()=>{next:Workspace;notes:string[]}):Previ
 async function persist(p:Pending):Promise<Result>{if(busy)return fail('Save in progress');busy=true;pending=p;status='saving';saveError=undefined;publish();try{await repository.save(p.next,current.revision);current=p.next;undoStack=p.undo;redoStack=p.redo;pending=undefined;previews.clear();status='saved';return {ok:true};}catch(e){status='error';saveError=error(e);return fail(e);}finally{busy=false;publish();}}
 function nextRevision(w:Workspace){const n=clone(w);n.revision=current.revision+1;return validate(n);}
 return {getSnapshot:()=>snapshot,subscribe:f=>{listeners.add(f);return ()=>{listeners.delete(f);};},
-async previewCommand(command:Command,expectedRevision:number){return preview(expectedRevision,()=>({next:applyCommand(current,command),notes:[command.kind]}));},
+async previewCommand(command:Command,expectedRevision:number){return preview(expectedRevision,()=>({next:applyCommand(current,command),notes:({move:['配置を変更'],setSpecial:['特殊枠を設定'],clearSlot:['枠を空にする'],settings:['設定を変更'],renameTeam:['チーム名を変更'],deleteTeam:['チームを削除'],createEvent:['新規イベントを作成'],clearEvent:['現在のイベントの全データを初期化']} satisfies Record<Command['kind'],string[]>)[command.kind]}));},
 async previewImport(kind:ImportKind,bytes:Uint8Array,expectedRevision:number){return preview(expectedRevision,()=>{const r=importData(current,kind,bytes);return {next:r.workspace,notes:r.notes.length?r.notes:['Import '+kind]};});},
 async commitPreview(token,revision){try{check(revision);const p=previews.get(token);if(!p||p.revision!==revision)throw Error('Invalid or stale preview');previews.delete(token);return await persist({next:nextRevision(p.next),undo:[...undoStack,current].slice(-50),redo:[]});}catch(e){return fail(e);}},
 async undo(revision){try{check(revision);const prev=undoStack.at(-1);if(!prev)throw Error('Nothing to undo');return await persist({next:nextRevision(prev),undo:undoStack.slice(0,-1),redo:[...redoStack,current]});}catch(e){return fail(e);}},
@@ -26,7 +26,7 @@ async discardPending(){if(busy)return fail('Save in progress');pending=undefined
 async exportFile(kind:ExportKind){return exportData(current,kind);},
 async selectEvent(eventId){try{check(current.revision);if(eventId===current.activeId)return {ok:true};const n=clone(current);n.activeId=eventId;return await persist({next:nextRevision(n),undo:[],redo:[]});}catch(e){return fail(e);}}};
 }
-export async function initializeController(repository?:Repository):Promise<TTController>{const repo=repository??await openRepository();const stored=await repo.load();if(stored!==null){const w=migrate(stored);if((stored as Workspace).schemaVersion!==2)await repo.save(w,(stored as Workspace).revision??null);return createController(repo,w);} // Do not auto-import or delete legacy localStorage; explicit preview is required.
+export async function initializeController(repository?:Repository):Promise<TTController>{const repo=repository??await openRepository();const stored=await repo.load();if(stored!==null){const w=migrate(stored);if((stored as Workspace).schemaVersion!==2)await repo.save(w,(stored as Workspace).revision??null);return createController(repo,w,repo.recoveryNotice);} // Do not auto-import or delete legacy localStorage; explicit preview is required.
 const w=newWorkspace();await repo.save(w,null);return createController(repo,w);}
 export const initController=initializeController;
 export function readLegacyBackup():Uint8Array|null{const raw=localStorage.getItem('tt-system-state');return raw===null?null:new TextEncoder().encode(raw);}
