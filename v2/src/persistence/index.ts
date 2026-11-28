@@ -1,5 +1,6 @@
 import {clone,validate,type Workspace} from '../domain';
 import {migrate} from '../io';
+import {validateMetadata} from '../versioning';
 export interface Repository {load():Promise<unknown|null>;save(value:Workspace,expectedRevision:number|null):Promise<void>;recoveryNotice?:string}
 export class MemoryRepository implements Repository {value:Workspace|null=null;fail=false;async load(){return clone(this.value);}async save(value:Workspace,expectedRevision:number|null){if(this.fail)throw Error('Simulated save failure');if((this.value?.revision??null)!==expectedRevision)throw Error('Storage revision conflict');this.value=clone(validate(value));}}
 type RecordState='absent'|'valid'|'corrupt'|'unsupported';
@@ -8,6 +9,7 @@ function classify(value:unknown):RecordState{
   if(value===null||typeof value!=='object')return 'corrupt';
   const schema=(value as {schemaVersion?:unknown}).schemaVersion;
   if(schema!==undefined&&schema!==1&&schema!==2)return 'unsupported';
+  if(Object.prototype.hasOwnProperty.call(value,'metadata')){try{if(schema!==2)return 'unsupported';validateMetadata((value as Workspace).metadata);}catch{return 'unsupported';}}
   try{migrate(value);return 'valid';}catch{return 'corrupt';}
 }
 const revisionOf=(value:unknown):number|null=>(value as {revision?:number}|undefined)?.revision??null;

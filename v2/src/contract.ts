@@ -59,3 +59,26 @@ export interface TTController {
   selectEvent(eventId: EventId): Promise<Result>;
 }
 export interface ViewProps { snapshot: Snapshot; controller: TTController }
+
+/** Independent extension; legacy TTController mocks and exportFile remain compatible. */
+export interface EditionState {
+  metadata?: import('./version-report-contract').EditionMetadata;
+  dirty: boolean;
+  nextSequence: number;
+  revision: number;
+  eventName: string;
+  eventCount: number;
+}
+export type EditionResult = {ok:true;file:ExportFile} | {ok:false;error:string};
+export interface VersionController extends TTController {
+  getEditionState(): Promise<EditionState>;
+  previewEdition(input: import('./version-report-contract').EditionInput, expectedRevision:number): Promise<{filename:string;sequence:number;eventCount:number}>;
+  createEdition(input: import('./version-report-contract').EditionInput, expectedRevision:number): Promise<EditionResult>;
+  exportEdition(expectedRevision:number): Promise<ExportFile>;
+  getReportSource(expectedRevision:number): Promise<import('./version-report-contract').ReportSource>;
+  getEditorProfile(): import('./version-report-contract').EditorProfile;
+  setEditorProfile(profile: import('./version-report-contract').EditorProfile): void;
+}
+export function supportsVersioning(controller:TTController): controller is VersionController {
+  return typeof (controller as Partial<VersionController>).createEdition === 'function';
+}
