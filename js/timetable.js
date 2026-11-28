@@ -423,9 +423,10 @@ TT.Timetable = (function () {
     if (dragState.multi && selection.source === 'tt' && !dragState.fromWaiting) {
       const targets = calcMultiTargets(dragState.fromTime, toTime);
       if (canMultiMove(targets, toVi)) {
-        Data.moveMultipleCards(targets, toVi);
+        if (!Data.moveMultipleCards(targets, toVi)) { dragState = null; return; }
         // \u9078\u629e\u3092\u65b0\u4f4d\u7f6e\u306b\u66f4\u65b0
         selection.cells = targets.map(t => ({ time: t.toTime, venueIdx: toVi }));
+        updateSelectionVisuals();
         Data.saveToStorage();
       }
       dragState = null;
@@ -436,7 +437,7 @@ TT.Timetable = (function () {
     if (dragState.multi && selection.source === 'waiting' && dragState.fromWaiting) {
       const targetTimes = calcWaitingTargets(toTime, toVi);
       if (targetTimes) {
-        Data.moveMultipleFromWaiting(selection.waitingIds, targetTimes, toVi);
+        if (!Data.moveMultipleFromWaiting(selection.waitingIds, targetTimes, toVi)) { dragState = null; return; }
         clearSelection();
         Data.saveToStorage();
       }
@@ -445,15 +446,16 @@ TT.Timetable = (function () {
     }
 
     // --- \u5358\u4e00\u79fb\u52d5 ---
-    if (dragState.fromWaiting) {
-      Data.moveFromWaiting(dragState.id, toTime, toVi);
-    } else {
-      if (dragState.fromTime === toTime && dragState.fromVi === toVi) return;
-      Data.moveCard(dragState.fromTime, dragState.fromVi, toTime, toVi);
-    }
-    clearSelection();
-    Data.saveToStorage();
+    const drag = dragState;
     dragState = null;
+    if (!drag.fromWaiting && drag.fromTime === toTime && drag.fromVi === toVi) return;
+    const moved = drag.fromWaiting
+      ? Data.moveFromWaiting(drag.id, toTime, toVi)
+      : Data.moveCard(drag.fromTime, drag.fromVi, toTime, toVi);
+    if (moved) {
+      clearSelection();
+      Data.saveToStorage();
+    }
   }
 
   function onWaitingDragOver(e) {
@@ -477,7 +479,7 @@ TT.Timetable = (function () {
     // \u8907\u6570: TT -> Waiting
     if (dragState.multi && selection.source === 'tt' && !dragState.fromWaiting) {
       const times = selection.cells.map(c => c.time);
-      Data.moveMultipleToWaiting(times, targetVi);
+      if (!Data.moveMultipleToWaiting(times, targetVi)) { dragState = null; return; }
       clearSelection();
       Data.saveToStorage();
       dragState = null;
@@ -486,7 +488,7 @@ TT.Timetable = (function () {
 
     // \u5358\u4e00: TT -> Waiting
     if (!dragState.fromWaiting && dragState.type === 'team') {
-      Data.moveToWaiting(dragState.fromTime, dragState.fromVi);
+      if (!Data.moveToWaiting(dragState.fromTime, dragState.fromVi)) { dragState = null; return; }
       clearSelection();
       Data.saveToStorage();
     }
