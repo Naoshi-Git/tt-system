@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { EntryView, EntryId, ExportKind, ImportKind, Preview, Snapshot, ViewProps, Warning } from "../../contract";
 import { chronologicalAppearances, collectWarnings, formatMinute, matchesEntry, previewIsCurrent, timetableRows, warningKey } from "./model";
 import {errorText,isStorageConflict,reloadLatest} from "../shared";
+import {AdvancedExport} from "../advanced-export";
+import {supportsVersioning} from "../../contract";
 import "../tokens.css";
 import "./mobile.css";
 
@@ -279,7 +281,7 @@ export function MobileView({ snapshot, controller }: ViewProps) {
           <div className="ttm-actions"><button type="button" disabled={busy} onClick={()=>{setPending(null);setError("");}}>取消</button><button className="ttm-primary" type="button" disabled={busy || !pendingValid || !pendingCurrent} onClick={()=>void commitImport()}>確認して読み込む</button></div>
         </section>}
       </>}
-      {modal.kind === "export" && <><p>JSONは全イベント・保護枠を保持します。CSVでは保護フラグが失われます。旧版への移行はDB CSVとTT CSVを使用してください。</p>{exports.map(kind=><button className="ttm-export" type="button" key={kind.id} disabled={busy} onClick={()=>void download(kind.id)}>{kind.label}</button>)}</>}
+      {modal.kind === "export" && <><p>JSONは全イベント・保護枠を保持します。CSVでは保護フラグが失われます。旧版への移行はDB CSVとTT CSVを使用してください。</p>{exports.map(kind=><button className="ttm-export" type="button" key={kind.id} disabled={busy} onClick={()=>void download(kind.id)}>{kind.label}</button>)}{supportsVersioning(controller)&&<AdvancedExport controller={controller}/>}</>}
       {busy && <p role="status">処理中…</p>}
       {error && <p role="alert" className="ttm-error">{error}</p>}
       {message && <p role="status">{message}</p>}

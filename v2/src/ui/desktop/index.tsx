@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import type { ViewProps, EntryView, Slot, Source, Destination, Command, Preview, Result, ImportKind, ExportKind, EventSettings, TagKey, VenueId } from '../../contract';
 import {matchesEntry,errorText,isStorageConflict,reloadLatest} from '../shared';
+import {AdvancedExport} from '../advanced-export';
+import {supportsVersioning} from '../../contract';
 import '../tokens.css';
 import './desktop.css';
 
@@ -232,7 +234,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
     {modal&&<Dialog title={{import:'データ読込',export:'データ書出',settings:'設定',warnings:'出演間隔・警告',detail:'チーム詳細',special:'特殊枠',clear:'全データクリア'}[modal]} onClose={close} busy={busy}>
       {message&&<p role={failed?'alert':'status'} className={failed?'ttd-warn':''}>{message}</p>}
       {modal==='import'&&<><p>Database CSV → Timetable CSV の順、または JSON で復元。変更前に確認します。</p>{imports.map(([kind,label])=><label key={kind} className="ttd-file" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&!busy)void importFile(kind,f);}}>{label}<input type="file" disabled={busy} accept={kind==='json'?'.json':'.csv'} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void importFile(kind,f);}}/></label>)}</>}
-      {modal==='export'&&<><p>JSONは全イベント・保護枠を保持します。旧版への移行はDB CSVとTT CSVを使用してください（CSVでは保護フラグが失われます）。</p><div className="ttd-actions">{exports.map(([k,label])=><button key={k} disabled={busy} onClick={()=>void download(k)}>{label}</button>)}</div></>}
+      {modal==='export'&&<><p>JSONは全イベント・保護枠を保持します。旧版への移行はDB CSVとTT CSVを使用してください（CSVでは保護フラグが失われます）。</p><div className="ttd-actions">{exports.map(([k,label])=><button key={k} disabled={busy} onClick={()=>void download(k)}>{label}</button>)}</div>{supportsVersioning(controller)&&<AdvancedExport controller={controller}/>}</>}
       {modal==='settings'&&<form onSubmit={async e=>{e.preventDefault();if(await command({kind:'settings',venueNames:names,settings},undefined,modalRevision.current))close();}}>
         <fieldset disabled={busy}><legend>会場名</legend>{names.map((n,i)=><label key={i}>会場 {i+1}<input required value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x) as [string,string,string])}/></label>)}</fieldset>
         <fieldset disabled={busy}><legend>出演間隔（分）</legend>{settings.thresholds.map((n,i)=><label key={i}>{i+1}→{i+2}<input type="number" required min={0} step={1} value={Number.isFinite(n)?n:''} onChange={e=>setSettings(old=>({...old,thresholds:old.thresholds.map((x,j)=>i===j?e.target.valueAsNumber:x) as [number,number]}))}/></label>)}</fieldset>
