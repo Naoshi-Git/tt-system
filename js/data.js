@@ -99,7 +99,10 @@ TT.Data = (function () {
     for (let m = start; m <= end; m += step) {
       slots.push(minutesToTime(m));
     }
-    return slots;
+    // Preserve irregular times present in legacy schedules (including 6-minute slots).
+    return [...new Set([...slots, ...Object.keys(state.timetable).filter(t => {
+      const m = timeToMinutes(t); return m !== null && m >= start && m <= end;
+    })])].sort((a,b) => timeToMinutes(a)-timeToMinutes(b));
   }
 
   // --- チーム管理 ---
@@ -138,11 +141,11 @@ TT.Data = (function () {
     if (venueIdx === 0) return true; // メイン: 全チーム
     if (venueIdx === 1) { // サブ
       const value = (team.sub || '').trim();
-      return !value || (value.includes('参加') && !/不参加|参加しない|参加なし|参加しません/.test(value));
+      return !value || /^(?:参加|参加する)(?:[【（(].*[】）)])?$/.test(value);
     }
     if (venueIdx === 2) { // パレ
       const value = (team.parade || '').trim();
-      return !!value && !/不参加|参加しない|参加なし|参加しません|^-$/.test(value);
+      return /^(?:参加|参加する)(?:[【（(].*[】）)])?$/.test(value);
     }
     return true;
   }
@@ -394,7 +397,7 @@ TT.Data = (function () {
   // --- データ読み込み ---
 
   /** DatabaseのCSVデータを読み込み */
-  function loadDatabase(rows) {
+  function loadDatabase(rows, preview) {
     if (!Array.isArray(rows) || !rows.length) throw new Error('Database is empty');
     const previous = new Map();
     for (const team of state.teams) {
@@ -437,7 +440,7 @@ TT.Data = (function () {
     }
     const waiting = buildWaiting(candidates, state.timetable, state.settings.venues);
     const summary = {count: candidates.length, added: candidates.length - previous.size, retained: previous.size};
-    if (arguments[1] && !arguments[1](summary)) throw new Error('Import cancelled');
+    if (preview && !preview(summary)) throw new Error('Import cancelled');
     state.teams = candidates;
     state.waitingArea = waiting;
     _teamIdCounter = nextId;
@@ -488,12 +491,89 @@ TT.Data = (function () {
     emit('timetable-loaded');
   }
 
+  // Validate complete legacy backups and version 1 before touching live state.
+  function prepareBackup(data) {
+    const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+    if (!record(data) || (data.schemaVersion !== undefined && data.schemaVersion !== 1) ||
+      !record(data.settings) || !Array.isArray(data.teams) || !record(data.timetable) || !record(data.waitingArea))
+      throw new Error('Invalid or unsupported backup schema');
+    const settings = { ...DEFAULT_SETTINGS, ...data.settings,
+      thresholds: {...DEFAULT_SETTINGS.thresholds, ...data.settings.thresholds},
+      tagVisibility: {...DEFAULT_SETTINGS.tagVisibility, ...data.settings.tagVisibility} };
+    const {venues, slotDuration} = settings;
+    const start = timeToMinutes(settings.startTime), end = timeToMinutes(settings.endTime);
+    if (!Array.isArray(venues) || !venues.length || venues.some(v => typeof v !== 'string' || !v.trim()) ||
+      new Set(venues).size !== venues.length || !Number.isInteger(slotDuration) || slotDuration <= 0 ||
+      start === null || end === null || start > end ||
+      Object.values(settings.thresholds).some(v => !Number.isFinite(v) || v < 0))
+      throw new Error('Invalid backup settings');
+    settings.startTime = minutesToTime(start);
+    settings.endTime = minutesToTime(end);
+    const ids = new Set(), names = new Set();
+    const fields = ['block','region','mainJudging','parade','sub','note','remarks'];
+    const teams = data.teams.map(t => {
+      if (!record(t) || typeof t.id !== 'string' || !/^team_\d+$/.test(t.id) ||
+        typeof t.name !== 'string' || !t.name.trim() || ids.has(t.id) || names.has(t.name.trim()) ||
+        fields.some(k => t[k] != null && typeof t[k] !== 'string') ||
+        !Number.isFinite(t.memberCount) || t.memberCount < 0)
+        throw new Error('Invalid or duplicate team in backup');
+      ids.add(t.id); names.add(t.name.trim());
+      return {...Object.fromEntries(fields.map(k => [k, t[k] || ''])), id:t.id, name:t.name,
+        memberCount:t.memberCount, slots:{}, intervals:{}};
+    });
+    const timetable = {}, placed = new Set();
+    for (const [time,row] of Object.entries(data.timetable)) {
+      const m = timeToMinutes(time), canonical = minutesToTime(m);
+      if (m === null || m < start || m > end || !record(row) ||
+        Object.prototype.hasOwnProperty.call(timetable, canonical)) throw new Error('Invalid or duplicate timetable time');
+      timetable[canonical] = {};
+      for (const [vi,card] of Object.entries(row)) {
+        if (!/^(0|[1-9]\d*)$/.test(vi) || Number(vi) >= venues.length ||
+          (card !== null && (typeof card !== 'string' || (!ids.has(card) && !card.startsWith('special:')))))
+          throw new Error('Invalid timetable reference');
+        if (ids.has(card)) {
+          const key = vi + ':' + card;
+          if (placed.has(key)) throw new Error('Duplicate team in venue');
+          placed.add(key);
+        }
+        timetable[canonical][vi] = card;
+      }
+    }
+    const waitingArea = {};
+    const expected = buildWaiting(teams, timetable, venues);
+    for (const [vi,arr] of Object.entries(data.waitingArea)) {
+      if (!/^(0|[1-9]\d*)$/.test(vi) || Number(vi) >= venues.length || !Array.isArray(arr) ||
+        new Set(arr).size !== arr.length || arr.some(id => !ids.has(id) || placed.has(vi+':'+id)))
+        throw new Error('Invalid waiting reference');
+      waitingArea[vi] = arr.slice();
+    }
+    for (const [vi,arr] of Object.entries(expected)) {
+      waitingArea[vi] = [...new Set([...(waitingArea[vi] || []), ...arr])];
+    }
+    return {settings, teams, timetable, waitingArea, specialEvents: [],
+      counter: Math.max(Number(data._teamIdCounter) || 0, ...teams.map(t => Number(t.id.slice(5))))};
+  }
+
+  function restoreBackup(data, preview) {
+    const candidate = prepareBackup(data);
+    const summary = {teamCount: candidate.teams.length, slotCount: Object.keys(candidate.timetable).length};
+    if (preview && !preview(summary)) throw new Error('Import cancelled');
+    const {counter, ...next} = candidate;
+    state = next;
+    _teamIdCounter = counter;
+    recalcAllTeams();
+    emit('timetable-loaded');
+    emit('database-loaded');
+    return summary;
+  }
+
   // --- 永続化 ---
   const STORAGE_KEY = 'tt-system-state';
 
   function saveToStorage() {
     try {
       const data = {
+        schemaVersion: 1,
         settings: state.settings,
         teams: state.teams,
         timetable: state.timetable,
@@ -513,16 +593,11 @@ TT.Data = (function () {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
-      const data = JSON.parse(raw);
-      state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
-      state.teams = data.teams || [];
-      state.timetable = data.timetable || {};
-      state.waitingArea = data.waitingArea || {};
-      _teamIdCounter = Math.max(Number(data._teamIdCounter) || 0, ...state.teams.map(t => Number(/^team_(\d+)$/.exec(t.id)?.[1] || 0)));
-      recalcAllTeams();
+      restoreBackup(JSON.parse(raw));
       return true;
     } catch (e) {
       console.warn('Failed to load state:', e);
+      emit('operation-error', 'Stored data could not be restored. Original storage retained.');
       return false;
     }
   }
@@ -584,7 +659,7 @@ TT.Data = (function () {
     // 計算
     recalcTeam, recalcAllTeams, getThresholdViolations,
     // データ
-    loadDatabase, setTimetable, buildWaiting,
+    loadDatabase, setTimetable, buildWaiting, restoreBackup,
     // 永続化
     saveToStorage, loadFromStorage, clearStorage,
     // 統計
