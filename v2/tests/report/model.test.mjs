@@ -34,3 +34,15 @@ test('draft and event mismatch fail closed',()=>{
   s.stamp.edition.eventId='wrong';
   assert.throws(()=>renderReport(s,'team-public'));
 });
+
+test('combined internal report orders venue, team, then dense details with colors',()=>{
+  const html=renderReport(fixture(),'operations-internal');
+  const venue=html.indexOf('<h1>合成祭典・日本語印刷検証 タイムテーブル</h1>');
+  const team=html.indexOf('<h1>合成祭典・日本語印刷検証 タイムテーブル［チーム別］</h1>');
+  const detail=html.indexOf('<h1>合成祭典・日本語印刷検証 運営用TT・配置検証</h1>');
+  assert.ok(venue>=0 && venue<team && team<detail);
+  assert.ok(!html.slice(venue,detail).includes('内部配慮'));
+  assert.ok(html.slice(detail).includes('内部配慮'));
+  assert.match(html,/<td class="short">0:01<\/td>/);
+  assert.match(html,/<td class="opening">開会式<\/td>/);
+});

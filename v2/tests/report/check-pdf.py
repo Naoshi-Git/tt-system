@@ -26,55 +26,64 @@ def clock(minute):
 def validate(path, mode, source):
     s, stamp = source['snapshot'], source['stamp']['edition']
     entries = s['entries']
+    venues = sorted(s['event']['venues'], key=lambda v: v['order'])
     names = {e['entry']['id']: TEAM.match(e['team']['name']).group() for e in entries}
-    placed = [e for e in entries if e['appearances']]
+    placed = sorted((e for e in entries if e['appearances']), key=lambda e: (next((a['minute'] for a in e['appearances'] if a['venueId'] == venues[0]['id']), float('inf')), e['team']['name']))
     with fitz.open(path) as pdf:
         texts = [p.get_text() for p in pdf]
         text = '\n'.join(texts)
         compact = re.sub(r'\s+', '', text)
         for i, page in enumerate(pdf, 1):
             width, height = page.rect.width, page.rect.height
-            expected = (595, 842) if mode == 'team-public' else (842, 595)
-            assert abs(width - expected[0]) < 2 and abs(height - expected[1]) < 2
+            assert min(abs(width-595)+abs(height-842), abs(width-842)+abs(height-595)) < 4
+            if mode != 'operations-internal': assert width < height
             assert f'{i} / {len(pdf)}' in texts[i-1], (mode, i, 'page counter')
             for word in page.get_text('words'):
                 assert word[0] >= 0 and word[1] >= 0 and word[2] <= width + 1 and word[3] <= height + 1, (mode, i, word)
         assert '\ufffd' not in text
         assert '第 007 版' in text and '2026/11/28 09:00:00 JST' in text
         assert stamp['versionId'][:8] in text and stamp['snapshotSha256'][:12] in text
-        assert all(re.sub(r'\s+', '', v['name']) in compact for v in s['event']['venues'])
+        assert all(re.sub(r'\s+', '', v['name']) in compact for v in venues)
         assert entries[0]['team']['name'] in compact
-        if mode != 'operations-internal':
-            assert not any(x in compact for x in PRIVATE)
-            assert stamp['versionId'] not in text and stamp['snapshotSha256'] not in text
-            assert '合成チーム083' not in text
-        if mode == 'venue-public':
-            assert Counter(TEAM.findall(text)) == Counter(names[e['entry']['id']] for e in placed for _ in e['appearances'])
-            rows = list(TIME.finditer(text))
-            expected = {}
-            for slot in s['slots']:
-                if slot['occupancy']['kind'] == 'entry':
-                    expected.setdefault(clock(slot['minute']), []).append(names[slot['occupancy']['entryId']])
-            assert [m.group(1) for m in rows] == [clock(m) for m in sorted({x['minute'] for x in s['slots']})]
-            for i, row in enumerate(rows):
-                end = rows[i+1].start() if i+1 < len(rows) else len(text)
-                assert TEAM.findall(text[row.end():end]) == expected.get(row.group(1), []), row.group(1)
-            assert '開会式' in text
-        elif mode == 'team-public':
-            assert Counter(TEAM.findall(text)) == Counter(names[e['entry']['id']] for e in placed)
-            rows = list(TEAM.finditer(text))
+        def public_check(t):
+            c = re.sub(r'\s+', '', t)
+            assert not any(x in c for x in PRIVATE)
+            assert stamp['versionId'] not in t and stamp['snapshotSha256'] not in t
+            assert '合成チーム083' not in t
+        def venue_check(t):
+            public_check(t)
+            assert Counter(TEAM.findall(t)) == Counter(names[e['entry']['id']] for e in placed for _ in e['appearances'])
+            rows = list(TIME.finditer(t))
+            slots = {(x['minute'], x['venueId']):x['occupancy'] for x in s['slots']}
+            expected = [(clock(m), names[o['entryId']] if o['kind']=='entry' else None) for m in sorted({x['minute'] for x in s['slots']}) for v in venues for o in [slots[m,v['id']]]]
+            actual = [(row.group(1), next(iter(TEAM.findall(t[row.end():rows[i+1].start() if i+1 < len(rows) else len(t)])),None)) for i,row in enumerate(rows)]
+            assert actual == expected, 'venue/time/entry cells differ'
+            assert '開会式' in t
+        def team_check(t):
+            public_check(t)
+            assert Counter(TEAM.findall(t)) == Counter(names[e['entry']['id']] for e in placed)
+            rows = list(TEAM.finditer(t))
             for i, (row, e) in enumerate(zip(rows, placed)):
-                end = rows[i+1].start() if i+1 < len(rows) else len(text)
-                expected_times = [clock(a['minute']) for v in s['event']['venues'] for a in e['appearances'] if a['venueId'] == v['id']]
-                assert TIME.findall(text[row.end():end]) == expected_times, row.group()
-            assert '調整中' in text and '不参加' in text
+                end = rows[i+1].start() if i+1 < len(rows) else len(t)
+                expected_times = [clock(a['minute']) for v in venues for a in e['appearances'] if a['venueId'] == v['id']]
+                assert row.group() == names[e['entry']['id']] and TIME.findall(t[row.end():end]) == expected_times, row.group()
+            assert '調整中' in t and '不参加' in t
+        if mode == 'venue-public': venue_check(text)
+        elif mode == 'team-public': team_check(text)
         else:
-            assert all(name in text for name in names.values())
-            assert stamp['versionId'] in text and stamp['snapshotSha256'] in text
-            assert all(x in compact for x in ('内部配慮', '内部備考', '内部編集者', '未配置一覧', '警告一覧'))
-            assert text.count('内部警告') == len(s['warnings'])
-            assert f'チーム {len(entries)} ／ 配置 {stamp["counts"]["placements"]} ／ 未配置 {sum(map(len,s["waiting"].values()))} ／ 警告 {len(s["warnings"])}' in text
+            detail_start = next(i for i,p in enumerate(pdf) if p.rect.width > p.rect.height)
+            team_start = next(i for i,t in enumerate(texts) if 'タイムテーブル［チーム別］' in t)
+            assert 0 < team_start < detail_start
+            assert all('運営限定・外部配布禁止' in texts[i] for i in range(len(texts)))
+            venue_check('\n'.join(texts[:team_start])); team_check('\n'.join(texts[team_start:detail_start]))
+            detail = '\n'.join(texts[detail_start:]); dc = re.sub(r'\s+', '', detail)
+            assert Counter(TEAM.findall(detail)) == Counter(names.values())
+            assert stamp['versionId'] in detail and stamp['snapshotSha256'] in detail
+            assert all(x in dc for x in ('内部配慮', '内部備考', '内部編集者', '未配置・警告一覧'))
+            assert dc.count('内部警告') == len(s['warnings'])
+            assert f'チーム {len(entries)} ／ 配置 {stamp["counts"]["placements"]} ／ 未配置 {sum(map(len,s["waiting"].values()))} ／ 警告 {len(s["warnings"])}' in detail
         print(f'{mode}: {len(pdf)} pages, PDF assertions PASS')
+
 
 
 def main():

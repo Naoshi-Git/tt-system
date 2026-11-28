@@ -45,75 +45,64 @@ export function suggestedFilename(source: ReportSource, mode: ReportMode) {
   const safe = (x:string) => Array.from(x.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/[. ]+$/g,'')).slice(0,100).join('') || 'TT';
   return safe(prefix)+'_'+mode+'.pdf';
 }
-function table(headers: string[], rows: unknown[][], widths?: number[]) {
-  return '<table>'+ (widths ? '<colgroup>'+widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>' : '')+
-    '<thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
-    (rows.length ? rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('') : '<tr><td colspan="'+headers.length+'">該当なし</td></tr>')+'</tbody></table>';
+type ReportCell = { text: unknown; cls?: string };
+const rc = (text:unknown, cls=''):ReportCell=>({text,cls});
+function table(headers:string[],rows:ReportCell[][], widths:number[], cls='') {
+  return '<table class="'+cls+'"><colgroup>'+widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+ (rows.length?rows.map(row=>'<tr>'+row.map(c=>'<td class="'+(c.cls??'')+'">'+esc(c.text)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'">該当なし</td></tr>')+'</tbody></table>';
 }
-function section(title: string, body: string) { return '<section><h2>'+esc(title)+'</h2>'+body+'</section>'; }
-
-function venueTable(s: Snapshot, internal: boolean) {
-  const names = new Map(s.entries.map(e=>[e.entry.id,e.team.name]));
-  const slots = new Map(s.slots.map(x=>[x.venueId+'@'+x.minute,x]));
-  const venues = order(s);
-  const minutes = [...new Set(s.slots.map(x=>x.minute))].sort((a,b)=>a-b);
-  return table(['時刻',...venues.map(v=>v.name)],minutes.map(m=>[clock(m),...venues.map(v=>{
+function byMain(s:Snapshot) {
+  const main=order(s)[0].id;
+  const time=(e:EntryView)=>e.appearances.find(a=>a.venueId===main)?.minute??Infinity;
+  return [...s.entries].sort((a,b)=>time(a)-time(b)||a.team.name.localeCompare(b.team.name,'ja'));
+}
+function panels(rows:ReportCell[][], headers:string[], widths:number[], cls:string, maxSingle:number) {
+  if(rows.length<=maxSingle || rows.length>maxSingle*2) return table(headers,rows,widths,cls);
+  const half=Math.ceil(rows.length/2);
+  return '<div class="panels">'+table(headers,rows.slice(0,half),widths,cls)+table(headers,rows.slice(half),widths,cls)+'</div>';
+}
+function specialClass(label:string) {return /オープニング|開会/.test(label)?'opening':/総踊り/.test(label)?'dance':/休憩/.test(label)?'rest':'special';}
+function venueTable(s:Snapshot) {
+  const names=new Map(s.entries.map(e=>[e.entry.id,e.team.name]));
+  const slots=new Map(s.slots.map(x=>[x.venueId+'@'+x.minute,x]));
+  const venues=order(s),minutes=[...new Set(s.slots.map(x=>x.minute))].sort((a,b)=>a-b);
+  const rows=minutes.map(m=>venues.flatMap(v=>{
     const o=slots.get(v.id+'@'+m)?.occupancy;
-    if (!o || o.kind==='empty') return '—';
-    if (o.kind==='special') return o.label;
-    return names.get(o.entryId) ?? (internal ? '参照不明' : '—');
-  })]),[10,30,30,30]);
+    return [rc(clock(m),'time'),o?.kind==='entry'?rc(names.get(o.entryId)??'—'):o?.kind==='special'?rc(o.label,specialClass(o.label)):rc('')];
+  }));
+  return panels(rows,venues.flatMap(v=>['時刻',v.name]),[7,26.33,7,26.34,7,26.33],'venue',80);
 }
-
-function teamTable(s: Snapshot) {
-  const venues=order(s);
-  // Wholly unplaced teams are not published. Partial schedules distinguish
-  // adjustment from nonparticipation without exposing waiting lists or reasons.
-  return table(['チーム名',...venues.map(v=>v.name)],s.entries.filter(e=>e.appearances.length>0).map(e=>[
-    e.team.name,...venues.map(v=>cell(e,v.id,false))
-  ]),[40,20,20,20]);
+function teamTable(s:Snapshot) {
+  const v=order(s),rows=byMain(s).filter(e=>e.appearances.length>0).map(e=>[rc(e.team.name,'name'),...v.map(x=>rc(appearance(e,x.id)||(eligible(e,x.id)?'調整中':'—')))]);
+  return panels(rows,['チーム名',...v.map(x=>x.name)],[52,16,16,16],'team',75);
 }
-
-function operations(s: Snapshot) {
-  const v=order(s), sum=reportSummary(s), names=new Map(s.entries.map(e=>[e.entry.id,e.team.name]));
-  const missing=s.entries.flatMap(e=>v.filter(x=>eligible(e,x.id)&&!appearance(e,x.id)).map(x=>[e.team.name,x.name]));
-  const rows=s.entries.map(e=>[e.team.name,e.team.region,e.entry.memberCount,e.entry.block,e.entry.mainJudging,e.entry.parade,e.entry.sub,
-    v.filter(x=>eligible(e,x.id)).map(x=>String(x.order+1)).join(' / ') || 'なし',
-    ...v.map(x=>cell(e,x.id,true)),e.intervals[0]??'—',e.intervals[1]??'—']);
-  const details=s.entries.filter(e=>e.entry.note||e.entry.remarks).map(e=>[e.team.name,e.entry.note,e.entry.remarks]);
-  const slotMap=new Map(s.slots.map(x=>[x.id,x]));
-  const venueNames=new Map(v.map(x=>[x.id,x.name]));
-  return section('配置集計', '<p>チーム '+sum.teams+' ／ 配置 '+sum.placements+' ／ 未配置 '+sum.waiting+' ／ 警告 '+sum.warnings+'</p>'+
-    '<p>出演間隔の設定閾値：1→2 '+esc(s.event.settings.thresholds[0])+' 分、2→3 '+esc(s.event.settings.thresholds[1])+' 分（開始時刻差）</p>'+
-    table(['会場','参加資格あり','配置済','未配置'],sum.venues.map(x=>[x.name,x.eligible,x.placed,x.waiting])))+
-    section('会場別配置',venueTable(s,true))+
-    section('チーム別配置・参加資格・審査区分', '<p>資格欄の会場番号：'+v.map(x=>esc(String(x.order+1)+': '+x.name)).join(' ／ ')+'。間隔は出演時刻の昇順、未算出は —（0分と区別）。</p>'+
-      table(['チーム名','地域','人数','ブロック','本審査','パレード','サブ','資格',...v.map(x=>x.name),'1→2 分','2→3 分'],rows,[17,7,4,6,6,6,6,5,10,10,10,6.5,6.5]))+
-    section('配慮事項・備考',table(['チーム名','配慮事項・Note','備考'],details,[28,36,36]))+
-    section('未配置一覧',table(['チーム名','参加資格のある未配置会場'],missing,[50,50]))+
-    section('警告一覧',table(['重要度','チーム名','対象枠','内容'],s.warnings.map(w=>[
-      w.severity==='error'?'エラー':'警告',w.entryId?names.get(w.entryId)??'参照不明':'—',
-      (w.slotIds??[]).map(id=>{const x=slotMap.get(id);return x?(venueNames.get(x.venueId)??'参照不明')+' '+clock(x.minute):'参照不明';}).join(' / '),w.message
-    ]),[9,25,31,35]));
+function operations(s:Snapshot) {
+  const v=order(s),sum=reportSummary(s),slotMap=new Map(s.slots.map(x=>[x.id,x])),venueNames=new Map(v.map(x=>[x.id,x.name]));
+  const warningText=(w:Snapshot['warnings'][number])=> (w.severity==='error'?'エラー':'警告')+' '+w.message+(w.slotIds?.length?' ['+w.slotIds.map(id=>{const x=slotMap.get(id);return x?(venueNames.get(x.venueId)??'参照不明')+' '+clock(x.minute):'参照不明';}).join(' / ')+']':'');
+  const interval=(n:number|null|undefined,i:number)=>rc(n==null?'—':Math.floor(n/60)+':'+String(n%60).padStart(2,'0'),n!=null&&n<s.event.settings.thresholds[i]?'short':'');
+  const rows=byMain(s).map(e=>{
+    const missing=v.filter(x=>eligible(e,x.id)&&!appearance(e,x.id)).map(x=>x.name);
+    const warnings=s.warnings.filter(w=>w.entryId===e.entry.id).map(w=>warningText(w));
+    return [rc(e.team.name,'name'),rc(e.team.region),rc(e.entry.memberCount),rc(e.entry.mainJudging),rc(e.entry.parade),rc(e.entry.sub),rc(e.entry.block,/^[A-D]$/.test(e.entry.block)?'block-'+e.entry.block:''),rc(v.filter(x=>eligible(e,x.id)).map(x=>x.order+1).join('/')||'—'),...v.map(x=>rc(cell(e,x.id,true),eligible(e,x.id)&&!appearance(e,x.id)?'missing':'')),interval(e.intervals[0],0),interval(e.intervals[1],1),rc(e.entry.note),rc(e.entry.remarks),rc([...missing.map(x=>'未配置 '+x),...warnings].join('\n'))];
+  });
+  const general=s.warnings.filter(w=>!w.entryId||!s.entries.some(e=>e.entry.id===w.entryId));
+  return '<p class="summary">チーム '+sum.teams+' ／ 配置 '+sum.placements+' ／ 未配置 '+sum.waiting+' ／ 警告 '+sum.warnings+'　｜　出演間隔閾値：1→2 '+esc(s.event.settings.thresholds[0])+'分 / 2→3 '+esc(s.event.settings.thresholds[1])+'分</p><p class="legend">'+sum.venues.map(x=>esc(x.name)+' '+x.placed+'/'+x.eligible+'（未配置 '+x.waiting+'）').join(' ／ ')+'　｜　資格 1/2/3＝会場順、間隔＝開始時刻差、黄色＝閾値未満</p>'+table(['チーム名','地域','人数','メイン審査','パレード区分','サブ区分','BK','資格',...v.map(x=>x.name),'1>2','2>3','配慮事項','備考','未配置・警告一覧'],rows,[14,4,3,5,5,5,3,4,5,5,5,4,4,9,8,17],'details')+(general.length?'<h2>全体警告</h2><p>'+general.map(w=>esc(warningText(w))).join('<br>')+'</p>':'');
 }
-
-export function renderReport(source: ReportSource, mode: ReportMode, includeInternalProvenance=false): string {
+export function renderReport(source:ReportSource,mode:ReportMode,includeInternalProvenance=false):string {
   validateReportSource(source);
-  const {snapshot:s,stamp}=source, internal=mode==='operations-internal';
-  const title=reportTitles[mode];
+  const {snapshot:s,stamp}=source,internal=mode==='operations-internal';
   const status=stamp.kind==='edition'?({draft:'草案',review:'確認中',final:'確定'}[stamp.edition.status]):'草案';
   const version=stamp.kind==='edition'?'第 '+editionNumber(stamp.edition.sequence)+' 版':'草案 revision '+stamp.sourceRevision;
-  const id=stamp.kind==='edition'?(internal?stamp.edition.versionId:stamp.edition.versionId.slice(0,8)):'—';
-  const digest=stamp.kind==='edition'?stamp.edition.snapshotSha256:stamp.snapshotSha256;
+  const id=stamp.kind==='edition'?stamp.edition.versionId:'—',digest=stamp.kind==='edition'?stamp.edition.snapshotSha256:stamp.snapshotSha256;
   const date=localDate(stamp.kind==='edition'?stamp.edition.createdAt:stamp.createdAt);
-  const provenance=internal&&includeInternalProvenance&&stamp.kind==='edition'?
-    '<p>版名：'+esc(stamp.edition.label)+' ／ 編集者：'+esc(stamp.edition.editorLabel)+' ／ 作業環境：'+esc(stamp.edition.environmentLabel??'—')+'</p><p>変更メモ：'+esc(stamp.edition.note??'—')+'</p>':'';
-  const paper=mode==='team-public'?'portrait':'landscape';
-  const banner=internal?'運営限定・外部配布禁止':publicNeedsConfirmation(source)?'公開用・未確定または要確認（配布前に確認）':'公開用';
-  return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(s.event.name+' '+version+' '+title)+'</title><style>'+
-    '@page {size:A4 '+paper+';margin:12mm 10mm 14mm;@top-left{content:"'+(internal?'運営限定':'公開用')+'";font-size:9pt;}@bottom-right{content:counter(page) " / " counter(pages);font-size:9pt;}}'+
-    '*{box-sizing:border-box}body{margin:0;color:#111;background:#fff;font:10pt/1.35 "Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif;overflow-wrap:anywhere}h1{font-size:18pt;margin:0 0 4mm}h2{font-size:12pt;margin:5mm 0 2mm;break-after:avoid}p{margin:1mm 0 2mm}header{border-bottom:1.5pt solid #222;padding-bottom:3mm;break-inside:avoid}.banner{font-weight:bold;border:1px solid #222;padding:1mm 2mm;display:inline-block;margin-bottom:2mm}.stamp{font-size:9pt;word-break:break-all}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt;margin-bottom:3mm}th,td{border:0.6pt solid #777;text-align:left;vertical-align:top;padding:1.1mm;overflow-wrap:anywhere;white-space:pre-wrap;word-break:normal}th{background:#eee;font-weight:bold}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}section{break-inside:auto}@media screen{body{padding:12mm;max-width:'+(paper==='portrait'?'210mm':'297mm')+';margin:auto}}@media print{html,body{width:auto;min-width:0}th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}'+
-    '</style></head><body><header><div class="banner">'+esc(banner)+'</div><h1>'+esc(s.event.name)+'</h1><h2>'+esc(title)+'</h2><p class="stamp">'+esc(version+' ／ '+status+' ／ 更新日時 '+date)+'</p><p class="stamp">版ID '+esc(id)+' ／ 照合 '+esc(internal?digest:digest.slice(0,12))+'</p>'+provenance+'</header>'+
-    (mode==='venue-public'?section('会場別出演時刻',venueTable(s,false)):mode==='team-public'?section('チーム別出演時刻', '<p>調整中＝出演予定時刻未確定、不参加＝当該会場への参加なし。</p>'+teamTable(s)):operations(s))+
-    '</body></html>';
+  const provenance=internal&&includeInternalProvenance&&stamp.kind==='edition'?'<p>版名：'+esc(stamp.edition.label)+' ／ 編集者：'+esc(stamp.edition.editorLabel)+' ／ 作業環境：'+esc(stamp.edition.environmentLabel??'—')+' ／ 変更メモ：'+esc(stamp.edition.note??'—')+'</p>':'';
+  const head=(title:string,details=false)=>'<header><h1>'+esc(s.event.name+' '+title)+'</h1><p class="stamp">最終更新日：'+esc(date+' '+version+' ／ '+status)+' ／ 版ID '+esc(details?id:id.slice(0,8))+' ／ 照合 '+esc(details?digest:digest.slice(0,12))+'</p>'+ (internal?'<p class="restricted">運営限定・外部配布禁止</p>':publicNeedsConfirmation(source)?'<p class="restricted">公開用・未確定または要確認（配布前に確認）</p>':'')+(details?provenance:'')+'</header>';
+  const venue='<section class="sheet public-sheet">'+head('タイムテーブル')+venueTable(s)+'</section>';
+  const team='<section class="sheet public-sheet">'+head('タイムテーブル［チーム別］')+'<p class="legend">—＝不参加、調整中＝出演時刻未確定</p>'+teamTable(s)+'</section>';
+  const detail='<section class="sheet detail-sheet">'+head('運営用TT・配置検証',true)+operations(s)+'</section>';
+  return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(s.event.name+' '+version+' '+reportTitles[mode])+'</title><style>'+`
+@page portrait{size:A4 portrait;margin:5mm 5mm 7mm;@bottom-right{content:counter(page) " / " counter(pages);font-size:7pt}}
+@page internal-portrait{size:A4 portrait;margin:5mm 5mm 7mm;@bottom-left{content:"運営限定・外部配布禁止";font-size:7pt}@bottom-right{content:counter(page) " / " counter(pages);font-size:7pt}}
+@page landscape{size:A4 landscape;margin:5mm 5mm 7mm;@bottom-left{content:"運営限定・外部配布禁止";font-size:7pt}@bottom-right{content:counter(page) " / " counter(pages);font-size:7pt}}
+*{box-sizing:border-box}body{margin:0;color:#111;background:#fff;font:8pt/1.15 "Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif;overflow-wrap:anywhere}header{text-align:center;margin:0 0 1mm;break-inside:avoid}h1{font-size:12pt;line-height:1.15;font-weight:600;margin:0 0 .5mm}h2{font-size:9pt;margin:2mm 0 1mm}p{margin:.4mm 0}.stamp{font-size:7pt;overflow-wrap:anywhere}.restricted{font-size:7pt;font-weight:bold}.legend,.summary{font-size:7pt;margin:1mm 0}.summary{font-weight:bold}table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:8pt;line-height:1.08}th,td{border:.4pt solid #777;text-align:center;vertical-align:middle;padding:.15mm .55mm;overflow-wrap:anywhere;white-space:pre-wrap}th{background:#f1f1f1;font-weight:600}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.name{text-align:left}.time{background:#ffc05a;font-variant-numeric:tabular-nums}.opening{background:#fff49b;font-weight:bold}.rest{background:#cfdef3}.dance{background:#f3c4c5}.special{background:#eee}.block-A{background:#f6c7c7}.block-B{background:#c5def4}.block-C{background:#f6e0a5}.block-D{background:#cce8d5}.short{background:#fff08c;font-weight:bold}.missing{background:#f4ded9;font-weight:bold}.details{font-size:7pt}.details td{padding:.13mm .4mm}.details tr:nth-child(even) td:not([class]),.details tr:nth-child(even) td[class=""]{background:#f4f4f4}.details td:last-child,.details td:nth-last-child(2),.details td:nth-last-child(3){text-align:left}.panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2mm;align-items:start}.panels table{font-size:6.8pt;line-height:1.1}.panels th,.panels td{padding:.12mm .2mm}.panels .venue .time{font-size:6pt;white-space:nowrap}.public-sheet{page:portrait}.internal .public-sheet{page:internal-portrait}.detail-sheet{page:landscape}.sheet+.sheet{break-before:page}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{body{padding:5mm;background:#eee}.sheet{background:#fff;margin:0 auto 5mm;padding:5mm;max-width:210mm}.detail-sheet{max-width:297mm}}@media print{body{padding:0}.sheet{margin:0;padding:0}}
+`+'</style></head><body class="'+(internal?'internal':'public')+'">'+ (mode==='venue-public'?venue:mode==='team-public'?team:venue+team+detail)+'</body></html>';
 }
