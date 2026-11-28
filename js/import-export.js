@@ -34,7 +34,7 @@ TT.ImportExport = (function () {
   }
 
   // --- Database CSV Import ---
-  async function importDatabaseCSV(file, preview) {
+  async function importDatabaseCSV(file, preview, persist = false) {
     const text = await readFileAsText(file);
     const results = Papa.parse(text, {header:true, skipEmptyLines:'greedy'});
     if (results.errors.some(e => e.code !== 'UndetectableDelimiter') ||
@@ -43,11 +43,11 @@ TT.ImportExport = (function () {
     const fields = results.meta.fields || [];
     if (new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
       throw new Error('Missing or duplicate database header');
-    return {...Data.loadDatabase(results.data, preview), fields};
+    return {...Data.loadDatabase(results.data, preview, persist), fields};
   }
 
   // --- Timetable CSV Import ---
-  async function importTimetableCSV(file, preview) {
+  async function importTimetableCSV(file, preview, persist = false) {
     const text = await readFileAsText(file);
     const results = Papa.parse(text, {header:false, skipEmptyLines:'greedy'});
     if (results.errors.length) throw new Error('Invalid timetable CSV structure');
@@ -90,7 +90,7 @@ TT.ImportExport = (function () {
     const summary = {venueNames, slotCount:Object.keys(ttData).length, placedCount, specialCount};
     // Legacy CSV cannot distinguish unknown team names from special events; preview must say so.
     Data.restoreBackup({settings:{...Data.settings,venues:venueNames},teams:Data.teams,
-      timetable:ttData,waitingArea:Data.buildWaiting(Data.teams,ttData,venueNames)}, () => !preview || preview(summary));
+      timetable:ttData,waitingArea:Data.buildWaiting(Data.teams,ttData,venueNames)}, () => !preview || preview(summary), persist);
     return summary;
   }
 
@@ -176,9 +176,9 @@ TT.ImportExport = (function () {
   }
 
   // --- JSON Import ---
-  async function importJSON(file, preview) {
+  async function importJSON(file, preview, persist = false) {
     const text = await readFileAsText(file);
-    return Data.restoreBackup(JSON.parse(text.replace(/^\uFEFF/, '')), preview);
+    return Data.restoreBackup(JSON.parse(text.replace(/^\uFEFF/, '')), preview, persist);
   }
 
   // --- テンプレート CSV ---
