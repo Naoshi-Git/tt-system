@@ -33,7 +33,7 @@ const out = process.env.TT_DENSITY_SCREENSHOTS || path.join(tmpdir(), 'tt-densit
 await mkdir(out, {recursive:true});
 const before = process.env.TT_DENSITY_BEFORE_URL;
 const viewports = [{width:1280,height:720},{width:1440,height:900}];
-let failures = 0;
+let failures = before ? 0 : 1; // missing pre-change screenshots are an incomplete acceptance run
 function check(name, fn) {
   try { fn(); console.log('PASS',name); } catch(e) { failures++; console.error('FAIL',name,e.message); }
 }
@@ -107,14 +107,18 @@ try {
    try {
     let legacyMetrics, beforeMetrics;
     if(dataset.name!=='no-overflow') {
-      const old=await open(LEGACY_URL,vp,dataset,true);
-      try {legacyMetrics=await measure(old.page,true);await old.page.screenshot({path:path.join(out,key+'-legacy.png')});}
-      finally {await old.ctx.close();}
+      try {
+        const old=await open(LEGACY_URL,vp,dataset,true);
+        try {legacyMetrics=await measure(old.page,true);await old.page.screenshot({path:path.join(out,key+'-legacy.png')});}
+        finally {await old.ctx.close();}
+      } catch(e) {failures++;console.error('FAIL',key,'legacy import/measurement',e.message);}
     }
     if(before) {
-      const old=await open(before,vp,dataset);
-      try {beforeMetrics=await measure(old.page);await old.page.screenshot({path:path.join(out,key+'-before.png')});}
-      finally {await old.ctx.close();}
+      try {
+        const old=await open(before,vp,dataset);
+        try {beforeMetrics=await measure(old.page);await old.page.screenshot({path:path.join(out,key+'-before.png')});}
+        finally {await old.ctx.close();}
+      } catch(e) {failures++;console.error('FAIL',key,'before import/measurement',e.message);}
     }
     const current=await open(BASE,vp,dataset);
     const {page}=current;
@@ -153,7 +157,10 @@ try {
       });
       check(key+' sticky name',()=>{assert.ok(sticky.scroll>0);assert.ok(sticky.delta<=1,JSON.stringify(sticky));});
       const name=dataset.data.teams[76].name;
-      assert.equal(await page.locator('.ttd-dbname').filter({hasText:name}).count(),1);
+      const longName=page.locator('.ttd-dbname').filter({hasText:name});
+      assert.equal(await longName.count(),1);
+      const nameFits=await longName.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).whiteSpace!=='nowrap');
+      assert.ok(nameFits,'long team name is clipped');
       assert.ok(await page.locator('.ttd-tt .ttd-tag,.ttd-queue .ttd-tag').count()>0);
     } finally {await current.ctx.close();}
    } catch(e) {failures++;console.error('FAIL',key,e.stack||e);}
