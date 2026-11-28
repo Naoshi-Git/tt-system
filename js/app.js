@@ -66,6 +66,11 @@ TT.App = (function () {
     Data.on('timetable-changed', updateStatusBar);
     Data.on('timetable-loaded', updateStatusBar);
     Data.on('database-loaded', updateStatusBar);
+    Data.on('operation-error', message => {
+      const el = document.getElementById('status-text');
+      if (el) el.textContent = message;
+      window.alert(message);
+    });
 
     // --- \u30ed\u30fc\u30ab\u30eb\u30b9\u30c8\u30ec\u30fc\u30b8\u304b\u3089\u5fa9\u5143 ---
     const loaded = Data.loadFromStorage();
@@ -136,9 +141,10 @@ TT.App = (function () {
   // --- Import Handlers ---
   async function handleDatabaseFile(file, zoneEl) {
     try {
-      const result = await IO.importDatabaseCSV(file);
+      const result = await IO.importDatabaseCSV(file, summary => window.confirm(
+        'DB取込: ' + summary.count + 'チーム（既存 ' + summary.retained + ' / 新規 ' + summary.added + '）。既存ID・配置を維持して反映しますか？'));
+      if (!Data.saveToStorage()) return showDropError(zoneEl, '保存失敗：JSONでバックアップしてください');
       showDropSuccess(zoneEl, result.count + ' teams loaded');
-      Data.saveToStorage();
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
     }
@@ -150,9 +156,12 @@ TT.App = (function () {
       return;
     }
     try {
-      const result = await IO.importTimetableCSV(file);
+      const result = await IO.importTimetableCSV(file, summary => window.confirm(
+        'TT取込: ' + summary.venueNames.join(' / ') + '、' + summary.slotCount + '枠、' +
+        summary.placedCount + '配置、特殊枠（DB未一致）' + summary.specialCount +
+        '件。未一致名がチームの誤記ではないか確認し、現在のTTを置換しますか？'));
+      if (!Data.saveToStorage()) return showDropError(zoneEl, '保存失敗：JSONでバックアップしてください');
       showDropSuccess(zoneEl, result.slotCount + ' slots, ' + result.placedCount + ' placed');
-      Data.saveToStorage();
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
     }
@@ -160,9 +169,10 @@ TT.App = (function () {
 
   async function handleJSONFile(file, zoneEl) {
     try {
-      const result = await IO.importJSON(file);
+      const result = await IO.importJSON(file, summary => window.confirm(
+        'JSON復元: ' + summary.teamCount + 'チーム、' + summary.slotCount + '時刻。現在の状態を置換しますか？'));
+      if (!Data.saveToStorage()) return showDropError(zoneEl, '保存失敗：JSONでバックアップしてください');
       showDropSuccess(zoneEl, result.teamCount + ' teams restored');
-      Data.saveToStorage();
     } catch (err) {
       showDropError(zoneEl, 'Error: ' + err.message);
     }
