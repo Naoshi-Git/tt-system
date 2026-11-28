@@ -23,10 +23,12 @@ TT.ImportExport = (function () {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = function () {
-        const buffer = reader.result;
-        const encoding = detectEncoding(buffer);
-        const decoder = new TextDecoder(encoding);
-        resolve(decoder.decode(buffer));
+        try {
+          const buffer = reader.result;
+          const encoding = detectEncoding(buffer);
+          const decoder = new TextDecoder(encoding, {fatal:true});
+          resolve(decoder.decode(buffer));
+        } catch (error) { reject(new Error('Invalid UTF-8 / Shift-JIS file encoding')); }
       };
       reader.onerror = () => reject(reader.error);
       reader.readAsArrayBuffer(file);
@@ -86,6 +88,7 @@ TT.ImportExport = (function () {
         if (!value) continue;
         const team = Data.getTeamByName(value);
         if (team) {
+          if (!Data.getVenueParticipation(team, vi)) throw new Error('Team is not eligible for its assigned venue: '+value);
           const key = vi+':'+team.id;
           if (seen.has(key)) throw new Error('Duplicate team in venue: '+value);
           seen.add(key); placedCount++;
