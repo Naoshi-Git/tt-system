@@ -7,7 +7,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test tests/core/*.test.ts"
+    "test": "tsx --test tests/core/*.test.ts && node --experimental-strip-types --test src/ui/mobile/model.test.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

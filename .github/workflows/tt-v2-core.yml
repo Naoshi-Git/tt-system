@@ -1,8 +1,11 @@
-name: TT v2 core
+name: TT v2 integration
 on:
   pull_request:
     branches: [integration/tt-v2]
-    paths: ['v2/**', '.github/workflows/tt-v2-core.yml']
+  push:
+    branches: [integration/tt-v2]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -14,7 +17,56 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: |
+          if [ ! -f package-lock.json ]; then npm install --package-lock-only --no-audit --no-fund; fi
+          npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Legacy regression
+        working-directory: .
+        run: |
+          npm install --no-save --no-package-lock papaparse@5.4.1
+          node tests/wave0-regression.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tt-v2-build
+          path: |
+            v2/dist/
+            v2/package-lock.json
+  stage-preview:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: tt-v2-build
+          path: /tmp/tt-v2-artifact
+      - name: Stage only preview output (never push main)
+        run: |
+          git config user.name 'TT preview CI'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "preview/tt-v2-build-${GITHUB_RUN_ID}"
+          test -f /tmp/tt-v2-artifact/dist/index.html
+          mkdir -p preview/v2
+          rm -rf preview/v2/assets
+          cp -R /tmp/tt-v2-artifact/dist/. preview/v2/
+          git add preview/v2
+          git commit -m "Stage verified TT v2 preview ${GITHUB_SHA}"
+          git push origin HEAD
+      - name: Stage generated lockfile on integration base
+        run: |
+          git fetch origin "${GITHUB_SHA}"
+          git checkout -b "build/tt-v2-lock-${GITHUB_RUN_ID}" "${GITHUB_SHA}"
+          if [ ! -f v2/package-lock.json ]; then
+            cp /tmp/tt-v2-artifact/package-lock.json v2/package-lock.json
+            git add v2/package-lock.json
+            git commit -m "Pin verified TT v2 dependency lockfile"
+            git push origin HEAD
+          fi
