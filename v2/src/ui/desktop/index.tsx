@@ -42,6 +42,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   const drag=useRef<Source[]|null>(null);
   const dragRevision=useRef<number|null>(null);
   const [modal,setModal]=useState<Modal>(null);
+  const modalRevision=useRef(revision);
   const [detailId,setDetailId]=useState('');
   const [specialId,setSpecialId]=useState('');
   const [specialLabel,setSpecialLabel]=useState('');
@@ -85,7 +86,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   };
   const applyPreview=async(p:Preview,expected:number,confirmLabel?:string)=>{
     const lines=[...p.changes,...p.warnings.map(w=>w.message)];
-    if(!p.valid || p.revision!==expected){report(lines.join(' / ')||'操作を実行できません。再試行してください。',true);return false;}
+    if(!p.valid || p.revision!==expected || controller.getSnapshot().revision!==expected){report(lines.join(' / ')||'操作を実行できません。再試行してください。',true);return false;}
     if(confirmLabel || p.warnings.length){
       if(!window.confirm([confirmLabel||'警告を確認して操作を続けますか？',...lines].join('\n')))return false;
     }
@@ -120,8 +121,8 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   const startDrag=(e:DragEvent,s:Source)=>{
     if(busy){e.preventDefault();return;}
     const group=selectedKeys.has(sourceKey(s))?selection:[s];
-    // First source is the dragged anchor; other selected sources retain their order.
-    drag.current=[s,...group.filter(a=>sourceKey(a)!==sourceKey(s))];dragRevision.current=revision;
+    // TT first source is the dragged anchor; waiting uses selection order as in legacy.
+    drag.current=s.kind==='waiting'?group:[s,...group.filter(a=>sourceKey(a)!==sourceKey(s))];dragRevision.current=revision;
     e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',sourceKey(s));
   };
   const endDrag=()=>{drag.current=null;dragRevision.current=null;setHover('');};
@@ -135,12 +136,12 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   };
   const dropProps=(destination:Destination,key:string)=>({
     onDragOver:(e:DragEvent)=>{if(!drag.current||busy)return;e.preventDefault();e.dataTransfer.dropEffect='move';setHover(key);},
-    onDragLeave:(e:DragEvent)=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setHover(old=>old===key?'':old);},
+    onDragLeave:(e:DragEvent)=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setHover(old=>old===key?'':old);},
     onDrop:(e:DragEvent)=>{e.preventDefault();const s=drag.current;const expected=dragRevision.current;endDrag();if(s&&expected!==null)void move(s,destination,expected);}
   });
   const showDetail=(id:string)=>{setDetailId(id);setModal('detail');};
-  const showSpecial=(s:Slot)=>{setSpecialId(s.id);setSpecialLabel(s.occupancy.kind==='special'?s.occupancy.label:'');setSpecialLocked(s.occupancy.kind==='special'&&s.occupancy.locked);setModal('special');};
-  const openSettings=()=>{setNames([venues[0].name,venues[1].name,venues[2].name]);setSettings({...event.settings,thresholds:[...event.settings.thresholds],tagVisibility:{...event.settings.tagVisibility}});setModal('settings');};
+  const showSpecial=(s:Slot)=>{modalRevision.current=revision;setSpecialId(s.id);setSpecialLabel(s.occupancy.kind==='special'?s.occupancy.label:'');setSpecialLocked(s.occupancy.kind==='special'&&s.occupancy.locked);setModal('special');};
+  const openSettings=()=>{modalRevision.current=revision;setNames([venues[0].name,venues[1].name,venues[2].name]);setSettings({...event.settings,thresholds:[...event.settings.thresholds],tagVisibility:{...event.settings.tagVisibility}});setModal('settings');};
   const close=()=>setModal(null);
   const importFile=(kind:ImportKind,file:File)=>run(async()=>{
     const bytes=new Uint8Array(await file.arrayBuffer());
@@ -185,7 +186,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
   return <div className="ttd-shell" aria-busy={busy}>
     <header className="ttd-header"><h1>TT-System</h1><span className="ttd-muted">{event.name}</span>
       {snapshot.events.length>1&&<select aria-label="イベント選択" disabled={busy} value={event.id} onChange={e=>{const id=e.target.value;void run(async()=>checkResult(await controller.selectEvent(id),'イベントを切り替えました'));}}>{snapshot.events.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
-      <span className="ttd-spacer"/><button disabled={busy} onClick={()=>setModal('import')}>読込</button><button disabled={busy} onClick={()=>setModal('export')}>書出</button><button disabled={busy} onClick={openSettings}>設定</button><button disabled={busy} onClick={()=>setModal('clear')}>クリア</button><a href="../manual.html" target="_blank" rel="noreferrer">Manual</a>
+      <span className="ttd-spacer"/><button disabled={busy} onClick={()=>setModal('import')}>読込</button><button disabled={busy} onClick={()=>setModal('export')}>書出</button><button disabled={busy} onClick={openSettings}>設定</button><button disabled={busy} onClick={()=>{modalRevision.current=revision;setModal('clear');}}>クリア</button><a href={window.location.pathname.includes("/preview/v2/")?"../../manual.html":"../manual.html"} target="_blank" rel="noreferrer">Manual</a>
     </header>
     <div className="ttd-toolbar"><input type="search" aria-label="チーム検索" placeholder="チーム名・地域・配慮項目" value={query} onChange={e=>setQuery(e.target.value)}/>
       <select aria-label="ブロック絞込" value={block} onChange={e=>setBlock(e.target.value)}><option value="">全ブロック</option>{blocks.map(b=><option key={b}>{b}</option>)}</select>
@@ -220,15 +221,15 @@ export function DesktopView({snapshot,controller}:ViewProps) {
       {message&&<p role={failed?'alert':'status'} className={failed?'ttd-warn':''}>{message}</p>}
       {modal==='import'&&<><p>Database CSV → Timetable CSV の順、または JSON で復元。変更前に確認します。</p>{imports.map(([kind,label])=><label key={kind} className="ttd-file" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&!busy)void importFile(kind,f);}}>{label}<input type="file" disabled={busy} accept={kind==='json'?'.json':'.csv'} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void importFile(kind,f);}}/></label>)}</>}
       {modal==='export'&&<div className="ttd-actions">{exports.map(([k,label])=><button key={k} disabled={busy} onClick={()=>void download(k)}>{label}</button>)}</div>}
-      {modal==='settings'&&<form onSubmit={async e=>{e.preventDefault();if(await command({kind:'settings',venueNames:names,settings}))close();}}>
+      {modal==='settings'&&<form onSubmit={async e=>{e.preventDefault();if(await command({kind:'settings',venueNames:names,settings},undefined,modalRevision.current))close();}}>
         <fieldset disabled={busy}><legend>会場名</legend>{names.map((n,i)=><label key={i}>会場 {i+1}<input required value={n} onChange={e=>setNames(old=>old.map((x,j)=>i===j?e.target.value:x) as [string,string,string])}/></label>)}</fieldset>
         <fieldset disabled={busy}><legend>出演間隔（分）</legend>{settings.thresholds.map((n,i)=><label key={i}>{i+1}→{i+2}<input type="number" required min={0} step={1} value={Number.isFinite(n)?n:''} onChange={e=>setSettings(old=>({...old,thresholds:old.thresholds.map((x,j)=>i===j?e.target.valueAsNumber:x) as [number,number]}))}/></label>)}</fieldset>
         <fieldset disabled={busy}><legend>カードタグ表示</legend>{tagKeys.map(k=><label key={k}><input type="checkbox" checked={settings.tagVisibility[k]} onChange={e=>setSettings(old=>({...old,tagVisibility:{...old.tagVisibility,[k]:e.target.checked}}))}/>{tagNames[k]}</label>)}</fieldset>
         <button className="ttd-primary" disabled={busy}>設定を保存</button></form>}
       {modal==='detail'&&(detail?<><h3>{detail.team.name}</h3><dl className="ttd-details">{values(detail).map((v,i)=><div key={i}><dt>{labels[i]}</dt><dd>{cellValue(v,i,detail)}</dd></div>)}</dl><p>出演可能会場：{venues.filter(v=>detail.entry.eligibleVenueIds.includes(v.id)).map(v=>v.name).join('、')||'なし'}</p>{detail.warnings.map((w,i)=><p className="ttd-warn" key={i}>{w.message}</p>)}<div className="ttd-actions">{detail.appearances.map(a=><button key={a.slotId} onClick={()=>{setSelection([{kind:'slot',slotId:a.slotId}]);close();}}>{venues.find(v=>v.id===a.venueId)?.name} {clock(a.minute)} を選択</button>)}{venues.filter(v=>waiting[v.id]?.includes(detail.entry.id)).map(v=><button key={v.id} onClick={()=>{setSelection([{kind:'waiting',venueId:v.id,entryId:detail.entry.id}]);close();}}>{v.name} 待機を選択</button>)}</div></>:<p>チームが見つかりません。</p>)}
       {modal==='warnings'&&(!snapshot.warnings.length?<p>警告はありません。</p>:<ul className="ttd-warninglist">{snapshot.warnings.map((w,i)=><li key={i}><Tag warning>{w.severity==='error'?'エラー':'警告'}</Tag> {w.message} {w.entryId&&byId.has(w.entryId)&&<button onClick={()=>showDetail(w.entryId!)}>{byId.get(w.entryId)?.team.name}</button>}</li>)}</ul>)}
-      {modal==='special'&&special&&<form onSubmit={async e=>{e.preventDefault();if(await command({kind:'setSpecial',slotId:special.id,label:specialLabel.trim(),locked:specialLocked}))close();}}><p>{clock(special.minute)} · {venues.find(v=>v.id===special.venueId)?.name}</p><label>名称<input required value={specialLabel} onChange={e=>setSpecialLabel(e.target.value)}/></label><label><input type="checkbox" checked={specialLocked} onChange={e=>setSpecialLocked(e.target.checked)}/>保護</label><div className="ttd-actions"><button className="ttd-primary" disabled={busy||!specialLabel.trim()}>保存</button>{special.occupancy.kind==='special'&&<><button type="button" disabled={busy||special.occupancy.locked} onClick={()=>{setSelection([{kind:'slot',slotId:special.id}]);setTargeting(true);close();}}>移動先を選択</button><button type="button" disabled={busy||special.occupancy.locked} onClick={async()=>{if(await command({kind:'clearSlot',slotId:special.id},'特殊枠を削除しますか？'))close();}}>削除</button></>}</div></form>}
-      {modal==='clear'&&<><p>現在のイベント「{event.name}」のデータをクリアします。先にJSONバックアップを保存することを推奨します。</p><div className="ttd-actions"><button disabled={busy} onClick={()=>void download('json')}>バックアップを保存</button><button disabled={busy} className="ttd-danger" onClick={async()=>{if(await command({kind:'clearEvent'},'現在のイベントの全データをクリアしますか？'))close();}}>全データクリア</button></div></>}
+      {modal==='special'&&special&&<form onSubmit={async e=>{e.preventDefault();if(await command({kind:'setSpecial',slotId:special.id,label:specialLabel.trim(),locked:specialLocked},undefined,modalRevision.current))close();}}><p>{clock(special.minute)} · {venues.find(v=>v.id===special.venueId)?.name}</p><label>名称<input required value={specialLabel} onChange={e=>setSpecialLabel(e.target.value)}/></label><label><input type="checkbox" checked={specialLocked} onChange={e=>setSpecialLocked(e.target.checked)}/>保護</label><div className="ttd-actions"><button className="ttd-primary" disabled={busy||!specialLabel.trim()}>保存</button>{special.occupancy.kind==='special'&&<><button type="button" disabled={busy||special.occupancy.locked} onClick={()=>{setSelection([{kind:'slot',slotId:special.id}]);setTargeting(true);close();}}>移動先を選択</button><button type="button" disabled={busy||special.occupancy.locked} onClick={async()=>{if(await command({kind:'clearSlot',slotId:special.id},'特殊枠を削除しますか？',modalRevision.current))close();}}>削除</button></>}</div></form>}
+      {modal==='clear'&&<><p>現在のイベント「{event.name}」のデータをクリアします。先にJSONバックアップを保存することを推奨します。</p><div className="ttd-actions"><button disabled={busy} onClick={()=>void download('json')}>バックアップを保存</button><button disabled={busy} className="ttd-danger" onClick={async()=>{if(await command({kind:'clearEvent'},'現在のイベントの全データをクリアしますか？',modalRevision.current))close();}}>全データクリア</button></div></>}
     </Dialog>}
   </div>;
 }
