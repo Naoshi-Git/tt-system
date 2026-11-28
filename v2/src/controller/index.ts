@@ -1,0 +1,31 @@
+import type {Command,ExportKind,ImportKind,Preview,Result,Snapshot,TTController} from '../contract';
+import {active,applyCommand,clone,derive,id,newWorkspace,validate,type Workspace} from '../domain';
+import {exportData,importData,migrate} from '../io';
+import {openRepository,type Repository} from '../persistence';
+const error=(e:unknown)=>e instanceof Error?e.message:String(e);
+const fail=(e:unknown):Result=>({ok:false,error:error(e)});
+type Pending={next:Workspace;undo:Workspace[];redo:Workspace[]};
+export function createController(repository:Repository,initial:Workspace):TTController {
+let current=clone(validate(initial)),undoStack:Workspace[]=[],redoStack:Workspace[]=[],status:Snapshot['saveStatus']='saved',saveError:string|undefined,pending:Pending|undefined,busy=false;
+const listeners=new Set<()=>void>(),previews=new Map<string,{revision:number;next:Workspace}>();
+function makeSnapshot():Snapshot{const d=active(current);return clone({schemaVersion:2,revision:current.revision,event:d.event,events:current.events.map(e=>({id:e.event.id,name:e.event.name})),teams:d.teams,...derive(d),slots:d.slots,canUndo:undoStack.length>0,canRedo:redoStack.length>0,saveStatus:status,saveError});}
+let snapshot=makeSnapshot();
+function publish(){snapshot=makeSnapshot();for(const f of listeners){try{f();}catch(e){console.error(e);}}}
+function check(revision:number){if(busy||pending)throw Error('Save pending; retry before editing');if(revision!==current.revision)throw Error('Stale revision');}
+function preview(revision:number,work:()=>{next:Workspace;notes:string[]}):Preview{const token=id();try{check(revision);const {next,notes}=work();validate(next);previews.clear();previews.set(token,{revision,next});return {token,revision,valid:true,warnings:[...derive(active(next)).warnings,...notes.map(message=>({code:'import-review',message,severity:'warning' as const}))],changes:notes};}catch(e){return {token,revision,valid:false,warnings:[{code:'invalid',message:error(e),severity:'error'}],changes:[]};}}
+async function persist(p:Pending):Promise<Result>{if(busy)return fail('Save in progress');busy=true;pending=p;status='saving';saveError=undefined;publish();try{await repository.save(p.next,current.revision);current=p.next;undoStack=p.undo;redoStack=p.redo;pending=undefined;previews.clear();status='saved';return {ok:true};}catch(e){status='error';saveError=error(e);return fail(e);}finally{busy=false;publish();}}
+function nextRevision(w:Workspace){const n=clone(w);n.revision=current.revision+1;return validate(n);}
+return {getSnapshot:()=>snapshot,subscribe:f=>{listeners.add(f);return ()=>{listeners.delete(f);};},
+async previewCommand(command:Command,expectedRevision:number){return preview(expectedRevision,()=>({next:applyCommand(current,command),notes:[command.kind]}));},
+async previewImport(kind:ImportKind,bytes:Uint8Array,expectedRevision:number){return preview(expectedRevision,()=>{const r=importData(current,kind,bytes);return {next:r.workspace,notes:r.notes.length?r.notes:['Import '+kind]};});},
+async commitPreview(token,revision){try{check(revision);const p=previews.get(token);if(!p||p.revision!==revision)throw Error('Invalid or stale preview');previews.delete(token);return await persist({next:nextRevision(p.next),undo:[...undoStack,current].slice(-50),redo:[]});}catch(e){return fail(e);}},
+async undo(revision){try{check(revision);const prev=undoStack.at(-1);if(!prev)throw Error('Nothing to undo');return await persist({next:nextRevision(prev),undo:undoStack.slice(0,-1),redo:[...redoStack,current]});}catch(e){return fail(e);}},
+async redo(revision){try{check(revision);const next=redoStack.at(-1);if(!next)throw Error('Nothing to redo');return await persist({next:nextRevision(next),undo:[...undoStack,current],redo:redoStack.slice(0,-1)});}catch(e){return fail(e);}},
+async retrySave(){return pending?persist(pending):{ok:true};},
+async exportFile(kind:ExportKind){return exportData(current,kind);},
+async selectEvent(eventId){try{check(current.revision);if(eventId===current.activeId)return {ok:true};const n=clone(current);n.activeId=eventId;return await persist({next:nextRevision(n),undo:[],redo:[]});}catch(e){return fail(e);}}};
+}
+export async function initializeController(repository?:Repository):Promise<TTController>{const repo=repository??await openRepository();const stored=await repo.load();if(stored!==null){const w=migrate(stored);if((stored as Workspace).schemaVersion!==2)await repo.save(w,(stored as Workspace).revision??null);return createController(repo,w);} // Do not auto-import or delete legacy localStorage; explicit preview is required.
+const w=newWorkspace();await repo.save(w,null);return createController(repo,w);}
+export const initController=initializeController;
+export function readLegacyBackup():Uint8Array|null{const raw=localStorage.getItem('tt-system-state');return raw===null?null:new TextEncoder().encode(raw);}
