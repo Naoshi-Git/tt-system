@@ -288,14 +288,16 @@ TT.Timetable = (function () {
 
   // --- \u8907\u6570\u79fb\u52d5\u8a08\u7b97 ---
   function calcMultiTargets(draggedTime, dropTime) {
-    const offset = Data.timeToMinutes(dropTime) - Data.timeToMinutes(draggedTime);
-    const startMin = Data.timeToMinutes(Data.settings.startTime);
-    const endMin = Data.timeToMinutes(Data.settings.endTime);
+    const slots = Data.generateTimeSlots();
+    const from = slots.indexOf(draggedTime), to = slots.indexOf(dropTime);
+    if (from < 0 || to < 0) return null;
+    const offset = to - from;
     const targets = [];
     for (const cell of selection.cells) {
-      const nm = Data.timeToMinutes(cell.time) + offset;
-      if (nm < startMin || nm > endMin) return null;
-      targets.push({ fromTime: cell.time, toTime: Data.minutesToTime(nm) });
+      const index = slots.indexOf(cell.time);
+      const target = index + offset;
+      if (index < 0 || target < 0 || target >= slots.length) return null;
+      targets.push({ fromTime: cell.time, toTime: slots[target] });
     }
     return targets;
   }
@@ -311,17 +313,11 @@ TT.Timetable = (function () {
   }
 
   function calcWaitingTargets(dropTime, venueIdx) {
-    const step = Data.settings.slotDuration;
-    const startMin = Data.timeToMinutes(dropTime);
-    const endMin = Data.timeToMinutes(Data.settings.endTime);
-    const times = [];
-    for (let i = 0; i < selection.waitingIds.length; i++) {
-      const m = startMin + i * step;
-      if (m > endMin) return null;
-      const t = Data.minutesToTime(m);
-      if (Data.getCard(t, venueIdx)) return null; // \u7a7a\u3067\u306a\u3044
-      times.push(t);
-    }
+    const slots = Data.generateTimeSlots();
+    const start = slots.indexOf(dropTime);
+    if (start < 0 || start + selection.waitingIds.length > slots.length) return null;
+    const times = slots.slice(start, start + selection.waitingIds.length);
+    if (times.some(t => Data.getCard(t, venueIdx))) return null;
     return times;
   }
 
