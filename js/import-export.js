@@ -14,15 +14,8 @@ TT.ImportExport = (function () {
     const arr = new Uint8Array(buffer);
     // BOM check
     if (arr[0] === 0xEF && arr[1] === 0xBB && arr[2] === 0xBF) return 'UTF-8';
-    // Shift-JIS heuristic: 0x81-0x9F or 0xE0-0xFC for first byte
-    let sjisScore = 0, utf8Score = 0;
-    for (let i = 0; i < Math.min(arr.length, 2000); i++) {
-      if (arr[i] >= 0x81 && arr[i] <= 0x9F) sjisScore++;
-      if (arr[i] >= 0xE0 && arr[i] <= 0xFC) sjisScore++;
-      if (arr[i] >= 0xC0 && arr[i] <= 0xDF && i + 1 < arr.length && arr[i + 1] >= 0x80) utf8Score++;
-      if (arr[i] >= 0xE0 && arr[i] <= 0xEF && i + 2 < arr.length) utf8Score++;
-    }
-    return utf8Score > sjisScore ? 'UTF-8' : 'Shift_JIS';
+    try { new TextDecoder('utf-8', {fatal:true}).decode(buffer); return 'UTF-8'; }
+    catch (_) { return 'Shift_JIS'; }
   }
 
   // --- ファイル読み込み ---
@@ -41,122 +34,68 @@ TT.ImportExport = (function () {
   }
 
   // --- Database CSV Import ---
-  async function importDatabaseCSV(file) {
+  async function importDatabaseCSV(file, preview) {
     const text = await readFileAsText(file);
-    return new Promise((resolve, reject) => {
-      Papa.parse(text, {
-        header: true,
-        skipEmptyLines: true,
-        complete: function (results) {
-          if (results.errors.length > 0) {
-            console.warn('CSV parse warnings:', results.errors);
-          }
-          Data.loadDatabase(results.data);
-          resolve({
-            count: results.data.length,
-            fields: results.meta.fields
-          });
-        },
-        error: function (err) {
-          reject(err);
-        }
-      });
-    });
+    const results = Papa.parse(text, {header:true, skipEmptyLines:'greedy'});
+    if (results.errors.some(e => e.code !== 'UndetectableDelimiter') ||
+        Object.keys(results.meta.renamedHeaders || {}).length)
+      throw new Error('Invalid database CSV structure');
+    const fields = results.meta.fields || [];
+    if (new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
+      throw new Error('Missing or duplicate database header');
+    return {...Data.loadDatabase(results.data, preview), fields};
   }
 
   // --- Timetable CSV Import ---
-  async function importTimetableCSV(file) {
+  async function importTimetableCSV(file, preview) {
     const text = await readFileAsText(file);
-    return new Promise((resolve, reject) => {
-      Papa.parse(text, {
-        header: false,
-        skipEmptyLines: true,
-        complete: function (results) {
-          const rows = results.data;
-          if (rows.length < 2) {
-            reject(new Error('TT CSV has too few rows'));
-            return;
-          }
-
-          // ヘッダー行から会場名を抽出
-          // 構造: [空, メイン, 空, サブ, 空, パレ]
-          const headerRow = rows[0];
-          const venueNames = [];
-          for (let i = 1; i < headerRow.length; i += 2) {
-            const name = (headerRow[i] || '').trim();
-            if (name) venueNames.push(name);
-          }
-
-          if (venueNames.length === 0) {
-            venueNames.push('\u30e1\u30a4\u30f3', '\u30b5\u30d6', '\u30d1\u30ec');
-          }
-
-          // 会場名を設定に反映
-          Data.settings.venues = venueNames;
-
-          // データ行をパース
-          const ttData = {};
-          const teamNames = Data.teams.map(t => t.name);
-          let slotCount = 0;
-
-          for (let r = 1; r < rows.length; r++) {
-            const row = rows[r];
-            const time = (row[0] || '').trim();
-            if (!time || !time.match(/^\d{1,2}:\d{2}$/)) continue;
-
-            ttData[time] = {};
-            slotCount++;
-
-            for (let v = 0; v < venueNames.length; v++) {
-              const colIdx = v * 2 + 1; // チーム名は奇数インデックス
-              const cellValue = (row[colIdx] || '').trim();
-              if (!cellValue) continue;
-
-              // チーム名とマッチするか確認
-              const team = Data.getTeamByName(cellValue);
-              if (team) {
-                ttData[time][v] = team.id;
-              } else {
-                // 特殊イベント
-                ttData[time][v] = 'special:' + cellValue;
-              }
-            }
-          }
-
-          Data.setTimetable(ttData);
-
-          // waitingArea: 会場別に未配置チームを振り分け
-          const placedByVenue = {};
-          for (let vi = 0; vi < venueNames.length; vi++) placedByVenue[vi] = new Set();
-          Object.values(ttData).forEach(row => {
-            for (const vi of Object.keys(row)) {
-              const val = row[vi];
-              if (val && Data.isTeamCard(val)) {
-                placedByVenue[parseInt(vi, 10)].add(val);
-              }
-            }
-          });
-
-          const waitingByVenue = {};
-          let totalPlaced = 0;
-          for (let vi = 0; vi < venueNames.length; vi++) {
-            waitingByVenue[vi] = Data.teams
-              .filter(t => Data.getVenueParticipation(t, vi) && !placedByVenue[vi].has(t.id))
-              .map(t => t.id);
-            totalPlaced += placedByVenue[vi].size;
-          }
-          Data.state.waitingArea = waitingByVenue;
-
-          resolve({
-            venueNames,
-            slotCount,
-            placedCount: totalPlaced
-          });
-        },
-        error: function (err) { reject(err); }
-      });
-    });
+    const results = Papa.parse(text, {header:false, skipEmptyLines:'greedy'});
+    if (results.errors.length) throw new Error('Invalid timetable CSV structure');
+    const rows = results.data;
+    if (rows.length < 2 || !Data.teams.length) throw new Error('Import database first / empty timetable');
+    const header = rows[0].map(v => v.trim());
+    if (header.length % 2 === 1 && header.at(-1) === '') header.pop();
+    if (header.length < 2 || header.length % 2 !== 0) throw new Error('Invalid timetable header');
+    const venueNames = header.filter((_, i) => i % 2 === 1);
+    if (venueNames.some(v => !v) || new Set(venueNames).size !== venueNames.length)
+      throw new Error('Missing or duplicate venue header');
+    if (new Set(Data.teams.map(t => t.name)).size !== Data.teams.length) throw new Error('Ambiguous team name');
+    const ttData = {}, seen = new Set();
+    const min = Data.timeToMinutes(Data.settings.startTime), max = Data.timeToMinutes(Data.settings.endTime);
+    let placedCount = 0, specialCount = 0;
+    for (const raw of rows.slice(1)) {
+      const row = raw.map(v => v.trim());
+      if (row.length === header.length+1 && row.at(-1) === '') row.pop();
+      if (row.length !== header.length) throw new Error('Inconsistent timetable columns');
+      const m = Data.timeToMinutes(row[0]), time = Data.minutesToTime(m);
+      if (m === null || m < min || m > max || Object.prototype.hasOwnProperty.call(ttData,time))
+        throw new Error('Invalid, duplicate or out-of-range timetable time');
+      ttData[time] = {};
+      for (let vi=0; vi<venueNames.length; vi++) {
+        if (row[vi*2] && Data.timeToMinutes(row[vi*2]) !== m) throw new Error('Venue time columns disagree');
+        const value = row[vi*2+1];
+        if (!value) continue;
+        const team = Data.getTeamByName(value);
+        if (team) {
+          const key = vi+':'+team.id;
+          if (seen.has(key)) throw new Error('Duplicate team in venue: '+value);
+          seen.add(key); placedCount++;
+          ttData[time][vi] = team.id;
+        } else {
+          specialCount++;
+          ttData[time][vi] = 'special:'+value;
+        }
+      }
+    }
+    const summary = {venueNames, slotCount:Object.keys(ttData).length, placedCount, specialCount};
+    // Legacy CSV cannot distinguish unknown team names from special events; preview must say so.
+    Data.restoreBackup({settings:{...Data.settings,venues:venueNames},teams:Data.teams,
+      timetable:ttData,waitingArea:Data.buildWaiting(Data.teams,ttData,venueNames)}, () => !preview || preview(summary));
+    return summary;
   }
+
+  // Protect spreadsheet cells, while keeping the legacy '-' missing-value sentinel.
+  const CSV_OPTIONS = {escapeFormulae: /^[=+@\t\r\n]|^-(?!$)|^\s+[=+@-]/};
 
   // --- Database CSV Export ---
   function exportDatabaseCSV() {
@@ -180,7 +119,7 @@ TT.ImportExport = (function () {
       ];
     });
 
-    const csv = Papa.unparse({ fields: header, data: rows });
+    const csv = Papa.unparse({ fields: header, data: rows }, CSV_OPTIONS);
     downloadFile(csv, 'database_export.csv', 'text/csv;charset=utf-8');
   }
 
@@ -218,13 +157,14 @@ TT.ImportExport = (function () {
       rows.push(row);
     });
 
-    const csv = Papa.unparse(rows);
+    const csv = Papa.unparse(rows, CSV_OPTIONS);
     downloadFile(csv, 'timetable_export.csv', 'text/csv;charset=utf-8');
   }
 
   // --- JSON Export ---
   function exportJSON() {
     const data = {
+      schemaVersion: 1,
       exportDate: new Date().toISOString(),
       settings: Data.settings,
       teams: Data.teams,
@@ -236,20 +176,9 @@ TT.ImportExport = (function () {
   }
 
   // --- JSON Import ---
-  async function importJSON(file) {
+  async function importJSON(file, preview) {
     const text = await readFileAsText(file);
-    const data = JSON.parse(text);
-
-    if (data.settings) Data.state.settings = { ...Data.DEFAULT_SETTINGS, ...data.settings };
-    if (data.teams) Data.state.teams = data.teams;
-    if (data.timetable) Data.state.timetable = data.timetable;
-    if (data.waitingArea) Data.state.waitingArea = data.waitingArea;
-
-    Data.recalcAllTeams();
-    Data.emit('timetable-loaded');
-    Data.emit('database-loaded');
-
-    return { teamCount: (data.teams || []).length };
+    return Data.restoreBackup(JSON.parse(text.replace(/^\uFEFF/, '')), preview);
   }
 
   // --- テンプレート CSV ---
@@ -277,7 +206,7 @@ TT.ImportExport = (function () {
       rows.push(row);
     });
 
-    const csv = Papa.unparse(rows);
+    const csv = Papa.unparse(rows, CSV_OPTIONS);
     downloadFile(csv, 'timetable_template.csv', 'text/csv;charset=utf-8');
   }
 
