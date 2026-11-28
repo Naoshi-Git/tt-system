@@ -37,12 +37,13 @@ export function validateMetadata(v: unknown): asserts v is EditionMetadata {
     if (prev) assert(x.parentVersionId === prev.versionId && x.sequence > prev.sequence, 'Invalid edition ancestry');
     else assert(m.omittedHistoryCount > 0 ? x.parentVersionId !== null && m.history.length === HISTORY_LIMIT : x.parentVersionId === null, 'Invalid history root');
   });
+  assert(chain[0].parentVersionId === null || !seen.has(chain[0].parentVersionId), 'Cyclic edition ancestry');
 }
 /** Canonical JSON: sorted own object keys, ordered arrays, JSON values only. */
 export function canonicalJson(v: unknown): string {
   if (v === null || typeof v === 'string' || typeof v === 'boolean') return JSON.stringify(v);
   if (typeof v === 'number' && Number.isFinite(v)) return JSON.stringify(v);
-  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']';
+  if (Array.isArray(v)) return '[' + Array.from(v, canonicalJson).join(',') + ']';
   if (typeof v === 'object' && v !== null) {
     const o = v as Record<string, unknown>;
     return '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canonicalJson(o[k])).join(',') + '}';
