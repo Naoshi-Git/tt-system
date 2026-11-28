@@ -99,10 +99,11 @@ TT.Data = (function () {
     for (let m = start; m <= end; m += step) {
       slots.push(minutesToTime(m));
     }
-    // Preserve irregular times present in legacy schedules (including 6-minute slots).
-    return [...new Set([...slots, ...Object.keys(state.timetable).filter(t => {
+    // An irregular legacy schedule defines its own slot sequence; do not insert phantom rows.
+    const imported = Object.keys(state.timetable).filter(t => {
       const m = timeToMinutes(t); return m !== null && m >= start && m <= end;
-    })])].sort((a,b) => timeToMinutes(a)-timeToMinutes(b));
+    }).sort((a,b) => timeToMinutes(a)-timeToMinutes(b));
+    return imported.some(t => !slots.includes(t)) ? imported : slots;
   }
 
   // --- チーム管理 ---
@@ -397,7 +398,7 @@ TT.Data = (function () {
   // --- データ読み込み ---
 
   /** DatabaseのCSVデータを読み込み */
-  function loadDatabase(rows, preview) {
+  function loadDatabase(rows, preview, persist = false) {
     if (!Array.isArray(rows) || !rows.length) throw new Error('Database is empty');
     const previous = new Map();
     for (const team of state.teams) {
@@ -439,12 +440,11 @@ TT.Data = (function () {
       }
     }
     const waiting = buildWaiting(candidates, state.timetable, state.settings.venues);
-    const summary = {count: candidates.length, added: candidates.length - previous.size, retained: previous.size};
+    const changed = candidates.filter(t => previous.has(t.name) &&
+      ['block','region','mainJudging','parade','sub','memberCount','note','remarks'].some(k => (previous.get(t.name)[k] ?? '') !== t[k])).length;
+    const summary = {count: candidates.length, added: candidates.length - previous.size, retained: previous.size, changed};
     if (preview && !preview(summary)) throw new Error('Import cancelled');
-    state.teams = candidates;
-    state.waitingArea = waiting;
-    _teamIdCounter = nextId;
-    recalcAllTeams();
+    commitCandidate({...state, teams:candidates, waitingArea:waiting}, nextId, persist);
     emit('database-loaded');
     return summary;
   }
@@ -554,17 +554,29 @@ TT.Data = (function () {
       counter: Math.max(Number(data._teamIdCounter) || 0, ...teams.map(t => Number(t.id.slice(5))))};
   }
 
-  function restoreBackup(data, preview) {
+  function restoreBackup(data, preview, persist = false) {
     const candidate = prepareBackup(data);
     const summary = {teamCount: candidate.teams.length, slotCount: Object.keys(candidate.timetable).length};
     if (preview && !preview(summary)) throw new Error('Import cancelled');
     const {counter, ...next} = candidate;
-    state = next;
-    _teamIdCounter = counter;
-    recalcAllTeams();
+    commitCandidate(next, counter, persist);
     emit('timetable-loaded');
     emit('database-loaded');
     return summary;
+  }
+
+  function commitCandidate(next, counter, persist) {
+    const prior = state, priorCounter = _teamIdCounter;
+    state = next;
+    _teamIdCounter = counter;
+    try {
+      recalcAllTeams();
+      if (persist && !saveToStorage()) throw new Error('Import save failed; previous state retained');
+    } catch (error) {
+      state = prior;
+      _teamIdCounter = priorCounter;
+      throw error;
+    }
   }
 
   // --- 永続化 ---
