@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Event Timetable Builder - Drag and Drop system for constructing event schedules">
+  <title>TT-System | PR #9 Preview</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>&#x26F5;</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>.preview-banner{background:#fff3d6;color:#512c00;padding:6px 12px;font:600 12px system-ui,sans-serif;line-height:1.4;border-bottom:1px solid #b7791f}.preview-banner a{color:inherit;text-decoration:underline}#app{height:calc(100dvh - 32px)}</style></head>
+<body><div class="preview-banner">PR #9 検証用・本番と保存領域を分離・合成データのみ　<a href="../">プレビュー一覧</a></div>
+  <div id="app">
+
+    <!-- ===== Navbar ===== -->
+    <nav class="navbar">
+      <div class="navbar-brand">
+        <span>&#x26F5;</span> TT-System
+      </div>
+      <div class="navbar-actions">
+        <a href="../../manual.html" target="_blank" class="btn" style="text-decoration:none;">&#x1F4D6; Manual</a>
+        <button class="btn" id="btn-import">&#x1F4E5; Import</button>
+        <button class="btn" id="btn-export">&#x1F4E4; Export</button>
+        <button class="btn btn-icon" id="btn-settings" title="Settings">&#x2699;&#xFE0F;</button>
+        <button class="btn btn-danger btn-icon" id="btn-clear" title="Clear All">&#x1F5D1;&#xFE0F;</button>
+      </div>
+    </nav>
+
+    <!-- ===== Main Content ===== -->
+    <div class="main-content" id="main-content">
+
+      <!-- Left Pane: Timetable -->
+      <div class="pane pane-left" id="pane-left">
+        <div class="pane-header">
+          <h2>&#x1F4CA; Timetable</h2>
+        </div>
+
+        <div class="tt-container">
+          <div class="tt-grid" id="tt-grid">
+            <div class="tt-header-row" id="tt-header-row">
+              <div class="tt-header-cell" style="position:sticky;left:0;z-index:6;">&#x6642;&#x9593;</div>
+              <div class="tt-header-cell">&#x30E1;&#x30A4;&#x30F3;</div>
+              <div class="tt-header-cell">&#x30B5;&#x30D6;</div>
+              <div class="tt-header-cell">&#x30D1;&#x30EC;</div>
+            </div>
+            <div id="tt-grid-body" style="display:contents;"></div>
+          </div>
+        </div>
+
+        <!-- Waiting Area (per-venue, resizable) -->
+        <div class="waiting-area" id="waiting-area" style="height:160px;">
+          <div class="waiting-resize-handle" id="waiting-resize"></div>
+          <div class="waiting-area-header" id="waiting-header">
+            &#x1F4E6; &#x5F85;&#x6A5F;&#x30A8;&#x30EA;&#x30A2;
+            <span class="badge" id="waiting-badge">0</span>
+          </div>
+          <div class="waiting-area-grid">
+            <div class="waiting-venue" data-venue="0">
+              <div class="waiting-venue-label" id="waiting-venue-label-0">&#x30E1;&#x30A4;&#x30F3; (0)</div>
+              <div class="waiting-venue-content" id="waiting-content-0" data-venue="0"></div>
+            </div>
+            <div class="waiting-venue" data-venue="1">
+              <div class="waiting-venue-label" id="waiting-venue-label-1">&#x30B5;&#x30D6; (0)</div>
+              <div class="waiting-venue-content" id="waiting-content-1" data-venue="1"></div>
+            </div>
+            <div class="waiting-venue" data-venue="2">
+              <div class="waiting-venue-label" id="waiting-venue-label-2">&#x30D1;&#x30EC; (0)</div>
+              <div class="waiting-venue-content" id="waiting-content-2" data-venue="2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Split Divider -->
+      <div class="split-divider" id="split-divider"></div>
+
+      <!-- Right Pane: Database -->
+      <div class="pane pane-right" id="pane-right">
+        <div class="pane-header">
+          <h2>&#x1F4CB; Database</h2>
+          <span class="badge" id="db-team-count">0</span>
+          <div class="db-toolbar" style="margin-left:auto;">
+            <select class="db-filter-select" id="db-filter-block">
+              <option value="">&#x5168;&#x30D6;&#x30ED;&#x30C3;&#x30AF;</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="db-container">
+          <table class="db-table">
+            <thead>
+              <tr>
+                <th data-sort="name">&#x30C1;&#x30FC;&#x30E0;&#x540D; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="block">&#x30D6;&#x30ED;&#x30C3;&#x30AF; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="region">&#x5730;&#x57DF; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="mainJudging">&#x30E1;&#x30A4;&#x30F3;&#x5BE9;&#x67FB; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="parade">&#x30D1;&#x30EC;&#x30FC;&#x30C9; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="sub">&#x30B5;&#x30D6; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="members">&#x4EBA;&#x6570; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="venue0" class="db-venue-header">&#x30E1;&#x30A4;&#x30F3; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="venue1" class="db-venue-header">&#x30B5;&#x30D6; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="venue2" class="db-venue-header">&#x30D1;&#x30EC; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="1>2">1&gt;2 <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="2>3">2&gt;3 <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="note" title="TT配慮項目">&#x1F4DD; <span class="sort-icon">&#x2195;</span></th>
+                <th data-sort="remarks">&#x5099;&#x8003; <span class="sort-icon">&#x2195;</span></th>
+              </tr>
+            </thead>
+            <tbody id="db-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===== Status Bar ===== -->
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Ready</span>
+      </div>
+    </div>
+
+    <!-- ===== Import Modal ===== -->
+    <div class="modal-overlay" id="import-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>&#x1F4E5; Import Data</h3>
+          <button class="btn btn-icon" id="import-close">&#x2715;</button>
+        </div>
+        <div class="modal-body">
+          <p style="color:var(--text-secondary);font-size:var(--fs-sm);margin-bottom:var(--sp-lg);">
+            &#x2460; Database CSV &#x2192; &#x2461; Timetable CSV &#x306E;&#x9806;&#x3067;&#x30A4;&#x30F3;&#x30DD;&#x30FC;&#x30C8;&#x3057;&#x3066;&#x304F;&#x3060;&#x3055;&#x3044;&#x3002;<br>
+            &#x307E;&#x305F;&#x306F; JSON &#x30D0;&#x30C3;&#x30AF;&#x30A2;&#x30C3;&#x30D7;&#x304B;&#x3089;&#x5FA9;&#x5143;&#x3067;&#x304D;&#x307E;&#x3059;&#x3002;
+          </p>
+
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">Database CSV</h4>
+          <div class="file-drop-zone" id="drop-zone-db">
+            <div>&#x1F4C4;</div>
+            <p>&#x30AF;&#x30EA;&#x30C3;&#x30AF;&#x307E;&#x305F;&#x306F;&#x30C9;&#x30ED;&#x30C3;&#x30D7;&#x3067; Database CSV &#x3092;&#x9078;&#x629E;</p>
+            <input type="file" accept=".csv" class="hidden" id="file-input-db">
+          </div>
+
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">Timetable CSV</h4>
+          <div class="file-drop-zone" id="drop-zone-tt">
+            <div>&#x1F4C5;</div>
+            <p>&#x30AF;&#x30EA;&#x30C3;&#x30AF;&#x307E;&#x305F;&#x306F;&#x30C9;&#x30ED;&#x30C3;&#x30D7;&#x3067; Timetable CSV &#x3092;&#x9078;&#x629E;</p>
+            <input type="file" accept=".csv" class="hidden" id="file-input-tt">
+          </div>
+
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">JSON Backup</h4>
+          <div class="file-drop-zone" id="drop-zone-json">
+            <div>&#x1F4BE;</div>
+            <p>&#x30AF;&#x30EA;&#x30C3;&#x30AF;&#x307E;&#x305F;&#x306F;&#x30C9;&#x30ED;&#x30C3;&#x30D7;&#x3067; JSON &#x3092;&#x9078;&#x629E;</p>
+            <input type="file" accept=".json" class="hidden" id="file-input-json">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Export Modal ===== -->
+    <div class="modal-overlay" id="export-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>&#x1F4E4; Export Data</h3>
+          <button class="btn btn-icon" id="export-close">&#x2715;</button>
+        </div>
+        <div class="modal-body">
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">&#x30C7;&#x30FC;&#x30BF;&#x51FA;&#x529B;</h4>
+          <div style="display:flex;gap:var(--sp-sm);flex-wrap:wrap;margin-bottom:var(--sp-xl);">
+            <button class="btn btn-primary" id="btn-export-db">&#x1F4C4; Database CSV</button>
+            <button class="btn btn-primary" id="btn-export-tt">&#x1F4C5; Timetable CSV</button>
+            <button class="btn" id="btn-export-json">&#x1F4BE; JSON Backup</button>
+          </div>
+
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">&#x30C6;&#x30F3;&#x30D7;&#x30EC;&#x30FC;&#x30C8;</h4>
+          <div style="display:flex;gap:var(--sp-sm);flex-wrap:wrap;">
+            <button class="btn" id="btn-dl-template-db">&#x1F4CB; Database Template</button>
+            <button class="btn" id="btn-dl-template-tt">&#x1F4C5; TT Template</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Settings Modal ===== -->
+    <div class="modal-overlay" id="settings-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>&#x2699;&#xFE0F; Settings</h3>
+          <button class="btn btn-icon" id="settings-close">&#x2715;</button>
+        </div>
+        <div class="modal-body">
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">&#x4F1A;&#x5834;&#x540D;</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>&#x4F1A;&#x5834; 1</label>
+              <input class="form-input" id="set-venue-0" value="&#x30E1;&#x30A4;&#x30F3;">
+            </div>
+            <div class="form-group">
+              <label>&#x4F1A;&#x5834; 2</label>
+              <input class="form-input" id="set-venue-1" value="&#x30B5;&#x30D6;">
+            </div>
+            <div class="form-group">
+              <label>&#x4F1A;&#x5834; 3</label>
+              <input class="form-input" id="set-venue-2" value="&#x30D1;&#x30EC;">
+            </div>
+          </div>
+
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">&#x95BE;&#x5024;&#x8A2D;&#x5B9A;&#xFF08;&#x5206;&#xFF09;</h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>1&gt;2 &#x6700;&#x5C0F;&#x9593;&#x9694;</label>
+              <input class="form-input" type="number" id="set-threshold-12" value="60" min="0" step="5">
+            </div>
+            <div class="form-group">
+              <label>2&gt;3 &#x6700;&#x5C0F;&#x9593;&#x9694;</label>
+              <input class="form-input" type="number" id="set-threshold-23" value="60" min="0" step="5">
+            </div>
+          </div>
+
+          <h4 style="font-size:var(--fs-sm);color:var(--text-accent);margin-bottom:var(--sp-sm);">&#x30AB;&#x30FC;&#x30C9;&#x30BF;&#x30B0;&#x8868;&#x793A;</h4>
+          <div class="toggle-row">
+            <span>&#x30D6;&#x30ED;&#x30C3;&#x30AF;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-block" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>&#x5730;&#x57DF;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-region" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>&#x4EBA;&#x6570;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-members" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>&#x30E1;&#x30A4;&#x30F3;&#x5BE9;&#x67FB;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-judging"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>&#x30D1;&#x30EC;&#x30FC;&#x30C9;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-parade"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>TT&#x914D;&#x616E;&#x9805;&#x76EE;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-note" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>&#x5099;&#x8003;</span>
+            <label class="toggle"><input type="checkbox" id="set-tag-remarks"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" id="settings-cancel">Cancel</button>
+          <button class="btn btn-primary" id="settings-save">Save</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scripts (load order matters: data -> import-export -> timetable -> database -> settings -> app) -->
+  <script src="js/data.js"></script>
+  <script src="js/import-export.js"></script>
+  <script src="js/timetable.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
