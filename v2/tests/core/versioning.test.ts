@@ -14,7 +14,7 @@ const parse=(bytes:Uint8Array):Workspace=>JSON.parse(new TextDecoder().decode(by
 const bytes=(x:unknown)=>new TextEncoder().encode(JSON.stringify(x));
 const rev=(c:VersionController)=>c.getSnapshot().revision;
 async function create(c:VersionController, data=input){
-  const result=await c.createEdition(data,rev(c));assert.equal(result.ok,true);if(!result.ok)throw Error(result.error);return result.file;
+  const result=await c.createEdition(data,rev(c));if(!result.ok)throw Error(result.error);return result.file;
 }
 async function importJson(c:VersionController,data:Uint8Array){
   const p=await c.previewImport('json',data,rev(c));assert.equal(p.valid,true,JSON.stringify(p.warnings));
@@ -109,7 +109,7 @@ test('legacy/v2 without metadata accepted; malformed or unsupported extension re
   assert.equal((await c.previewImport('json',bytes(bad),rev(c))).valid,false);
   const duplicate=structuredClone(w);duplicate.metadata!.history=[duplicate.metadata!.checkpoint];
   assert.throws(()=>validate(duplicate));
-  const previous=rev(c);assert.equal(rev(c),previous);
+  assert.equal((await c.getEditionState()).metadata!.checkpoint.versionId,w.metadata!.checkpoint.versionId);
   const p=await importJson(c,bytes(legacy));assert.equal(p.valid,true);
   assert.equal((await c.getEditionState()).metadata!.checkpoint.versionId,w.metadata!.checkpoint.versionId);
   assert.equal((await c.getEditionState()).dirty,true);
