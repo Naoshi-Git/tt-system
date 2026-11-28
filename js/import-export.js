@@ -42,7 +42,13 @@ TT.ImportExport = (function () {
       throw new Error('Invalid database CSV structure');
     const fields = results.meta.fields || [];
     const rawHeader = Papa.parse(text, {header:false, delimiter:results.meta.delimiter, skipEmptyLines:'greedy', preview:1}).data[0] || [];
-    if (new Set(rawHeader).size !== rawHeader.length || rawHeader.filter(f => f === 'チーム名' || f === 'name').length !== 1 ||
+    // The legacy export has two サブ columns: participation before 人数 and a venue time after it.
+    // Papa Parse renames the second one; only the former is imported as participation.
+    const duplicateHeaders = rawHeader.filter((h,i) => rawHeader.indexOf(h) !== i);
+    const legacySub = duplicateHeaders.length === 1 && duplicateHeaders[0] === 'サブ' &&
+      rawHeader.indexOf('サブ') < rawHeader.indexOf('人数') &&
+      rawHeader.lastIndexOf('サブ') > rawHeader.indexOf('人数');
+    if ((duplicateHeaders.length && !legacySub) || rawHeader.filter(f => f === 'チーム名' || f === 'name').length !== 1 ||
         new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
       throw new Error('Missing or duplicate database header');
     return {...Data.loadDatabase(results.data, preview, persist), fields};
