@@ -53,7 +53,7 @@ export function ExportDialog({controller,onClose,onDownload=download}:ExportDial
     <header><h2>JSON書き出し</h2><button type="button" onClick={onClose} disabled={busy}>閉じる</button></header>
     <p className="tt-version-warning">JSONには現在のイベントだけでなく、全イベント（{state?.eventCount??'…'}件）のデータが含まれます。共有先を確認してください。</p>
     <div className="tt-version-actions">
-      <button type="button" disabled={blocked} onClick={()=>void run(async()=>{await onDownload(await controller.exportFile('json'));setNotice('通常バックアップのダウンロードを開始しました。版番号は変わりません。');})}>通常バックアップ</button>
+      <button type="button" disabled={busy} onClick={()=>void run(async()=>{await onDownload(await controller.exportFile('json'));setNotice('保存済み内容の通常バックアップのダウンロードを開始しました。版番号は変わりません。');})}>通常バックアップ</button>
       <button type="button" disabled={blocked||!current||state?.dirty} onClick={()=>void run(async()=>{if(!state)return;await onDownload(await controller.exportEdition(state.revision));setNotice('同じ版のダウンロードを開始しました。');})}>確定版を再書出</button>
     </div>
     {current&&<p>現在の版：{String(current.sequence).padStart(3,'0')} {current.label} ／ {state?.dirty?'確定後に変更あり':'確定版と一致'} ／ {current.versionId.slice(0,8)}</p>}
@@ -72,7 +72,7 @@ export function ExportDialog({controller,onClose,onDownload=download}:ExportDial
       <div className="tt-version-actions"><button type="button" disabled={busy} onClick={reset}>入力に戻る</button><button type="button" disabled={blocked||!ack} onClick={()=>void commit()}>版を確定して書き出す</button></div>
     </div>}
     {saveStatus==='error'&&<div className="tt-version-actions">
-      <button type="button" disabled={busy} onClick={()=>void run(async()=>{const r=await controller.retrySave();if(!r.ok)throw Error(r.error);setPreview(undefined);setAck(false);setNotice('保存を再試行しました。確定版は再書出できます。');})}>保存を再試行</button>
+      <button type="button" disabled={busy} onClick={()=>void run(async()=>{const r=await controller.retrySave();if(!r.ok)throw Error(r.error);setPreview(undefined);setAck(false);setNotice('保存を再試行しました。現在の版の状態を確認してください。');})}>保存を再試行</button>
       <button type="button" disabled={busy} onClick={()=>void run(async()=>{if(!window.confirm('未確定の変更を破棄しますか？'))return;const r=await controller.discardPending();if(!r.ok)throw Error(r.error);reset();})}>未確定の変更を破棄</button>
     </div>}
     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
