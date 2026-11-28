@@ -196,6 +196,10 @@ export function MobileView({ snapshot, controller }: ViewProps) {
       setBusy(false);
     }
   }
+  async function discardPending() {
+    if (!window.confirm("保存に失敗した読込を破棄しますか？")) return;
+    setBusy(true); try { const result=await controller.discardPending(); if(!result.ok)setError(result.error);else {setPending(null);setError("");setMessage("未保存の変更を破棄しました。");} } catch(cause){setError(errorText(cause));} finally{setBusy(false);}
+  }
   async function retrySave() {
     setBusy(true); setError(""); setMessage("");
     try { const result = await controller.retrySave(); if (!result.ok) setError(result.error); }
@@ -222,7 +226,7 @@ export function MobileView({ snapshot, controller }: ViewProps) {
     {snapshot.saveStatus !== "saved" && <div className="ttm-save" role="status">
       {snapshot.saveStatus === "saving" ? "保存中…" : snapshot.saveStatus === "error" ? "保存エラー" : "未保存"}
       {snapshot.saveError && <span>：{snapshot.saveError}</span>}
-      {(snapshot.saveStatus === "error" || snapshot.saveStatus === "unsaved") && <button type="button" disabled={busy} onClick={()=>void retrySave()}>再試行</button>}
+      {(snapshot.saveStatus === "error" || snapshot.saveStatus === "unsaved") && <><button type="button" disabled={busy} onClick={()=>void retrySave()}>再試行</button><button type="button" disabled={busy} onClick={()=>void discardPending()}>破棄</button></>}
     </div>}
     {!modal && error && <p role="alert" className="ttm-error">{error}</p>}
     <main ref={scroll} className="ttm-scroll" aria-label={pages.find(p=>p.id===page)?.label}>

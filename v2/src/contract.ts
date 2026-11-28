@@ -36,6 +36,9 @@ export type Command =
   | { kind: "setSpecial"; slotId: SlotId; label: string; locked: boolean }
   | { kind: "clearSlot"; slotId: SlotId }
   | { kind: "settings"; venueNames: [string, string, string]; settings: EventSettings }
+  | { kind: "renameTeam"; entryId: EntryId; name: string }
+  | { kind: "deleteTeam"; entryId: EntryId }
+  | { kind: "createEvent"; name: string }
   | { kind: "clearEvent" };
 export interface Preview { token: string; revision: number; valid: boolean; warnings: Warning[]; changes: string[] }
 export type Result = { ok: true } | { ok: false; error: string };
@@ -51,6 +54,7 @@ export interface TTController {
   undo(expectedRevision: number): Promise<Result>;
   redo(expectedRevision: number): Promise<Result>;
   retrySave(): Promise<Result>;
+  discardPending(): Promise<Result>;
   exportFile(kind: ExportKind): Promise<ExportFile>;
   selectEvent(eventId: EventId): Promise<Result>;
 }

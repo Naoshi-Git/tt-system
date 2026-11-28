@@ -1,7 +1,7 @@
 // Wave 0 regression suite. All new fixture data is synthetic.
 // npm install --no-save --no-package-lock papaparse@5.4.1
 // node tests/wave0-regression.cjs
-async function run({load,Papa,encode,Decoder,Bytes,nativeBytes=true,log=()=>{}}) {
+async function run({load,loadBytes,Papa,encode,Decoder,Bytes,nativeBytes=true,log=()=>{}}) {
   const [ds,is,ps,ts]=await Promise.all(['js/data.js','js/import-export.js','presenter/app.js','js/timetable.js'].map(load));
   let count=0;
   const ok=(v,n)=>{if(!v)throw Error('FAIL: '+n);count++;log('PASS: '+n)};
@@ -71,12 +71,13 @@ async function run({load,Papa,encode,Decoder,Bytes,nativeBytes=true,log=()=>{}})
   ok(p.output.value===['フィナーレ進出チーム','','【Aブロック】','1位 Team A 様','--------------------','特別賞','','【Aブロック】','Team B 様','--------------------','フィナーレ演舞順','','①Team A 様','--------------------','フィナーレ演舞時間','','17:45~ Team A 様','--------------------','結果発表','','【賞】','Team A 様'].join('\n'),'Presenter golden');
   ok(presenter.escapeMarkup('"<x>&'+"'")==='&quot;&lt;x&gt;&amp;&#39;','markup escaping');
   // Read tracked samples only; never print or copy their contents.
-  const l=setup();const db=await l.io.importDatabaseCSV(encode(await load('DataOrientation/database-sample.csv')));
-  const tt=await l.io.importTimetableCSV(encode(await load('DataOrientation/tt-sample.csv')));
+  const fixture=async p=>loadBytes ? await loadBytes(p) : encode(await load(p));
+  const l=setup();const db=await l.io.importDatabaseCSV(await fixture('DataOrientation/database-sample.csv'));
+  const tt=await l.io.importTimetableCSV(await fixture('DataOrientation/tt-sample.csv'));
   ok(db.count===65&&tt.slotCount===145&&tt.placedCount===172&&tt.specialCount===82,'legacy CSV counts');
   l.io.exportTimetableCSV();const rt=await l.io.importTimetableCSV(encode(l.files.at(-1)));
   ok(rt.slotCount===145&&rt.placedCount===172&&rt.specialCount===82,'legacy irregular TT roundtrip');
-  const restored=await l.io.importJSON(encode(await load('DataOrientation/tt-system_backup.json')));
+  const restored=await l.io.importJSON(await fixture('DataOrientation/tt-system_backup.json'));
   ok(restored.teamCount===65&&restored.slotCount===145&&l.d.generateTimeSlots().includes('16:36'),'unversioned JSON restoration');
   // Semantic snapshot: every visible slot and venue, including empty and special cells.
   const placements = data => JSON.stringify({
@@ -207,6 +208,6 @@ async function run({load,Papa,encode,Decoder,Bytes,nativeBytes=true,log=()=>{}})
 module.exports=run;
 if(typeof require!=='undefined'&&require.main===module){
   const fs=require('node:fs'),path=require('node:path');
-  run({load:p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),Papa:require('papaparse'),encode:s=>new TextEncoder().encode(s).buffer,Decoder:TextDecoder,Bytes:Uint8Array,log:console.log})
+  run({load:p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),loadBytes:p=>Uint8Array.from(fs.readFileSync(path.join(__dirname,'..',p))).buffer,Papa:require('papaparse'),encode:s=>new TextEncoder().encode(s).buffer,Decoder:TextDecoder,Bytes:Uint8Array,log:console.log})
     .then(n=>console.log(n+' assertions passed')).catch(e=>{console.error(e);process.exitCode=1});
 }
