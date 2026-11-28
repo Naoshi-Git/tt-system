@@ -41,7 +41,7 @@ TT.ImportExport = (function () {
         Object.keys(results.meta.renamedHeaders || {}).length)
       throw new Error('Invalid database CSV structure');
     const fields = results.meta.fields || [];
-    const rawHeader = Papa.parse(text, {header:false, skipEmptyLines:'greedy', preview:1}).data[0] || [];
+    const rawHeader = Papa.parse(text, {header:false, delimiter:results.meta.delimiter, skipEmptyLines:'greedy', preview:1}).data[0] || [];
     if (new Set(rawHeader).size !== rawHeader.length || rawHeader.filter(f => f === 'チーム名' || f === 'name').length !== 1 ||
         new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
       throw new Error('Missing or duplicate database header');
