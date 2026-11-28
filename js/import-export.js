@@ -40,7 +40,9 @@ TT.ImportExport = (function () {
     const text = await readFileAsText(file);
     // Parse positional rows so Papa Parse version-specific duplicate-header behavior
     // cannot overwrite the participation column with the later venue-time column.
-    const results = Papa.parse(text, {header:false, skipEmptyLines:'greedy'});
+    const firstLine = text.replace(/^\uFEFF/,'').split(/\r?\n/,1)[0];
+    const delimiter = firstLine.includes('\t') ? '\t' : ',';
+    const results = Papa.parse(text, {header:false, delimiter, skipEmptyLines:'greedy'});
     if (results.errors.some(e => e.code !== 'UndetectableDelimiter'))
       throw new Error('Invalid database CSV structure');
     const [rawHeader, ...rawRows] = results.data;
@@ -52,7 +54,7 @@ TT.ImportExport = (function () {
       fields.lastIndexOf('サブ') > fields.indexOf('人数');
     if ((duplicateHeaders.length && !legacySub) ||
         fields.filter(f => f === 'チーム名' || f === 'name').length !== 1)
-      throw new Error('Missing or duplicate database header');
+      throw new Error('Missing or duplicate database header (columns='+fields.length+', duplicate count='+duplicateHeaders.length+', recognized name columns='+fields.filter(f=>f==='チーム名'||f==='name').length+')');
     const rows = rawRows.map(raw => {
       if (raw.length !== fields.length) throw new Error('Invalid database CSV structure');
       return Object.fromEntries(fields.flatMap((field,i) => fields.indexOf(field) === i ? [[field,raw[i]]] : []));
