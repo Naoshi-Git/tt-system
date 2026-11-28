@@ -197,7 +197,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
     </div>
     <main ref={workspace} className="ttd-work" style={{gridTemplateColumns:'minmax(0,'+width+'fr) 6px minmax(0,'+(100-width)+'fr)'}}>
       <section className="ttd-pane" ref={leftPane}><header className="ttd-panelhead"><h2>タイムテーブル · 全3会場</h2><span className="ttd-muted">{slots.filter(s=>s.occupancy.kind==='entry').length} 配置</span></header>
-        <div className="ttd-scroll"><table className="ttd-table ttd-tt"><colgroup><col className="ttd-timecol"/>{venues.map(v=><col key={v.id}/>)}</colgroup><thead><tr><th scope="col">時刻</th>{venues.map(v=><th key={v.id} scope="col">{v.name}</th>)}</tr></thead>
+        <div className="ttd-scroll ttd-ttscroll"><table className="ttd-table ttd-tt"><colgroup><col className="ttd-timecol"/>{venues.map(v=><col key={v.id}/>)}</colgroup><thead><tr><th scope="col">時刻</th>{venues.map(v=><th key={v.id} scope="col">{v.name}</th>)}</tr></thead>
           <tbody>{rows.map(([minute,row])=><tr key={minute} className={minute%60===0?'ttd-hour':''}><th scope="row">{clock(minute)}</th>{venues.map(v=>{
             const s=row.get(v.id);if(!s)return <td key={v.id} className="ttd-missing" aria-label="枠なし">—</td>;
             const key='slot:'+s.id;const source:Source={kind:'slot',slotId:s.id};const dest:Destination=source;
@@ -207,7 +207,7 @@ export function DesktopView({snapshot,controller}:ViewProps) {
             </td>;
           })}</tr>)}</tbody></table>{!rows.length&&<p className="ttd-muted ttd-pad">TT CSV または JSON を読み込んでください。</p>}</div>
         {!fold&&<section className="ttd-wait" style={{height:waitHeight}}><div role="separator" tabIndex={0} aria-label="待機エリアの高さ" aria-orientation="horizontal" aria-valuemin={60} aria-valuemax={500} aria-valuenow={waitHeight} className="ttd-divider ttd-divider-y" onPointerDown={e=>resize(e,'y')} onKeyDown={e=>resizeKey(e,'y')}/><header className="ttd-panelhead"><h2>会場別待機</h2><span className="ttd-muted">{countWaiting} 件</span></header>
-          <div className="ttd-waitgrid">{venues.map(v=>{const key='wait:'+v.id;const ids=waiting[v.id]??[];const dest:Destination={kind:'waiting',venueId:v.id};return <section key={v.id} className={'ttd-queue'+(hover===key?' ttd-drop':'')} {...dropProps(dest,key)}><h3>{v.name} ({ids.length}) {targeting&&<button onClick={()=>void move(selection,dest)}>ここへ戻す</button>}</h3>{ids.map(id=>{const e=byId.get(id);return e?<div key={id} className="ttd-queueitem">{card(e,{kind:'waiting',venueId:v.id,entryId:id})}</div>:<div key={id} className="ttd-warn">不明なチーム</div>;})}</section>;})}</div>
+          <div className="ttd-waitgrid"><div className="ttd-waitlabel" aria-hidden="true">待機</div>{venues.map(v=>{const key='wait:'+v.id;const ids=waiting[v.id]??[];const dest:Destination={kind:'waiting',venueId:v.id};return <section key={v.id} className={'ttd-queue'+(hover===key?' ttd-drop':'')} {...dropProps(dest,key)}><h3>{v.name} ({ids.length}) {targeting&&<button onClick={()=>void move(selection,dest)}>ここへ戻す</button>}</h3>{ids.map(id=>{const e=byId.get(id);return e?<div key={id} className="ttd-queueitem">{card(e,{kind:'waiting',venueId:v.id,entryId:id})}</div>:<div key={id} className="ttd-warn">不明なチーム</div>;})}</section>;})}</div>
         </section>}
       </section>
       <div role="separator" tabIndex={0} aria-label="TTとDBの幅" aria-orientation="vertical" aria-valuemin={25} aria-valuemax={75} aria-valuenow={Math.round(width)} className="ttd-divider" onPointerDown={e=>resize(e,'x')} onKeyDown={e=>resizeKey(e,'x')}/>
