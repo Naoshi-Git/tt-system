@@ -1,8 +1,8 @@
 // Wave 0 regression suite. All new fixture data is synthetic.
 // npm install --no-save --no-package-lock papaparse@5.4.1
 // node tests/wave0-regression.cjs
-async function run({load,Papa,encode,Decoder,Bytes,log=()=>{}}) {
-  const [ds,is,ps]=await Promise.all(['js/data.js','js/import-export.js','presenter/app.js'].map(load));
+async function run({load,Papa,encode,Decoder,Bytes,nativeBytes=true,log=()=>{}}) {
+  const [ds,is,ps,ts]=await Promise.all(['js/data.js','js/import-export.js','presenter/app.js','js/timetable.js'].map(load));
   let count=0;
   const ok=(v,n)=>{if(!v)throw Error('FAIL: '+n);count++;log('PASS: '+n)};
   const rejects=async(f,n)=>{let rejected=false;try{await f()}catch(e){rejected=true}ok(rejected,n)};
@@ -10,14 +10,16 @@ async function run({load,Papa,encode,Decoder,Bytes,log=()=>{}}) {
   function setup(){
     const TT={},files=[],output={value:''},store=new Map();let failed=false;
     const localStorage={getItem:k=>store.get(k)??null,setItem(k,v){if(failed)throw Error('quota');store.set(k,v)},removeItem:k=>store.delete(k)};
-    const document={addEventListener(){},getElementById(){return output},createElement(){return {click(){}}},body:{appendChild(){},removeChild(){}}};
+    const document={addEventListener(){},querySelectorAll(){return []},getElementById(){return output},createElement(){return {click(){}}},body:{appendChild(){},removeChild(){}}};
     class Reader{readAsArrayBuffer(file){this.result=file;this.onload()}}
     class BlobMock{constructor(parts){this.content=parts.join('')}}
     const URL={createObjectURL(blob){files.push(blob.content.replace(/^\uFEFF/,''));return 'blob:test'},revokeObjectURL(){}};
     const window={TT,alert(){}};
     new Function('window','TT','localStorage','console',ds)(window,TT,localStorage,quiet);
     new Function('window','TT','Papa','FileReader','TextDecoder','Uint8Array','Blob','URL','document',is)(window,TT,Papa,Reader,Decoder,Bytes,BlobMock,URL,document);
-    return {d:TT.Data,io:TT.ImportExport,files,store,localStorage,document,window,output,fail(v){failed=v}};
+    const exposed = ts.replace('return { init, render','return { onCardClick, onCardDragStart, onCellDrop, onWaitingDrop, getSelection:()=>selection, init, render');
+    new Function('window','TT','document',exposed)(window,TT,document);
+    return {d:TT.Data,io:TT.ImportExport,tt:TT.Timetable,files,store,localStorage,document,window,output,fail(v){failed=v}};
   }
   const a=setup(),{d,io}=a;
   await io.importDatabaseCSV(encode('name,sub,parade\nTeam A,参加する,参加する【審査あり】\nTeam B,不参加,参加しない'));
@@ -76,6 +78,103 @@ async function run({load,Papa,encode,Decoder,Bytes,log=()=>{}}) {
   ok(rt.slotCount===145&&rt.placedCount===172&&rt.specialCount===82,'legacy irregular TT roundtrip');
   const restored=await l.io.importJSON(encode(await load('DataOrientation/tt-system_backup.json')));
   ok(restored.teamCount===65&&restored.slotCount===145&&l.d.generateTimeSlots().includes('16:36'),'unversioned JSON restoration');
+  // Semantic snapshot: every visible slot and venue, including empty and special cells.
+  const placements = data => JSON.stringify({
+    venues:data.settings.venues,
+    rows:data.generateTimeSlots().map(time => [time,...data.settings.venues.map((_,vi)=>{
+      const card=data.getCard(time,vi);
+      return data.isTeamCard(card)?['team',data.getTeamById(card).name]:card?['special',card]:null;
+    })])
+  });
+  const legacyBefore=placements(l.d);
+  l.io.exportTimetableCSV();
+  const legacyCSV=l.files.at(-1);
+  l.io.exportJSON(); const legacyJSON=l.files.at(-1);
+  await l.io.importTimetableCSV(encode(legacyCSV));
+  ok(placements(l.d)===legacyBefore,'legacy CSV exact time/venue/content');
+  await l.io.importJSON(encode(legacyJSON));
+  ok(placements(l.d)===legacyBefore,'legacy JSON exact time/venue/content');
+  const fresh=setup();
+  l.io.exportDatabaseCSV();
+  await fresh.io.importDatabaseCSV(encode(l.files.at(-1)));
+  await fresh.io.importTimetableCSV(encode(legacyCSV));
+  ok(placements(fresh.d)===legacyBefore,'DB+TT CSV exact placement in independent state');
+
+  const e=setup(), x=e.d;
+  await e.io.importDatabaseCSV(encode('name,sub,parade,memberCount\nA,参加,参加,12\nB,不参加,不参加,0'));
+  const aid=x.teams[0].id, bid=x.teams[1].id;
+  await e.io.importTimetableCSV(encode(',Main,,Sub,,Parade\n9:00,A,9:00,A,9:00,A'),()=>true,true);
+  let original=JSON.stringify(x.state), stored=e.store.get('tt-system-state');
+  const unchanged = label => ok(JSON.stringify(x.state)===original&&e.store.get('tt-system-state')===stored,label);
+  for (const n of ['-1','1.5','12x','NaN','1e3','9007199254740992']) {
+    await rejects(()=>e.io.importDatabaseCSV(encode('name,memberCount\nA,'+n+'\nB,0'),()=>true,true),'invalid CSV member '+n);
+    unchanged('invalid member leaves state and storage');
+  }
+  await rejects(()=>e.io.importDatabaseCSV(encode('name,sub,parade\nA,不参加,参加\nB,不参加,不参加'),()=>true,true),'DB eligibility change rejects occupied venue');
+  unchanged('DB eligibility rollback');
+  await rejects(()=>e.io.importTimetableCSV(encode(',Main,,Sub,,Parade\n9:00,A,9:00,B,9:00,A'),()=>true,true),'CSV ineligible placement');
+  unchanged('TT eligibility rollback');
+  const invalid=JSON.parse(original);
+  invalid.timetable['9:00'][1]=bid;
+  await rejects(()=>e.io.importJSON(encode(JSON.stringify(invalid)),()=>true,true),'JSON ineligible placement');
+  unchanged('JSON placement rollback');
+  const invalidWaiting=JSON.parse(original);
+  invalidWaiting.waitingArea[1].push(bid);
+  await rejects(()=>e.io.importJSON(encode(JSON.stringify(invalidWaiting)),()=>true,true),'JSON ineligible waiting reference');
+  unchanged('JSON waiting rollback');
+  const invalidMember=JSON.parse(original);invalidMember.teams[0].memberCount=1.5;
+  await rejects(()=>e.io.importJSON(encode(JSON.stringify(invalidMember)),()=>true,true),'JSON fractional members');
+  unchanged('JSON member rollback');
+  ok(x.editTeam(aid,'A renamed',()=>false)===false,'rename cancellation');
+  unchanged('rename cancel no mutation');
+  await rejects(()=>x.editTeam(aid,'B',()=>true),'duplicate rename rejected');
+  unchanged('duplicate rename no mutation');
+  e.fail(true);
+  await rejects(()=>x.editTeam(aid,'A renamed',()=>true),'rename persistence failure');
+  unchanged('rename save failure rollback');
+  await rejects(()=>x.editTeam(aid,null,()=>true),'deletion persistence failure');
+  unchanged('delete save failure rollback');
+  await rejects(()=>e.io.importJSON(encode(original),()=>true,true),'JSON save failure');
+  unchanged('JSON save failure rollback');
+  await rejects(()=>e.io.importTimetableCSV(encode(',Main,,Sub,,Parade\n9:05,A,9:05,A,9:05,A'),()=>true,true),'TT save failure');
+  unchanged('TT save failure rollback');
+  e.fail(false);
+  ok(x.editTeam(aid,'A renamed',()=>true)&&x.getCard('9:00',1)===aid&&x.getTeamById(aid).name==='A renamed','rename keeps ID and all placements');
+  ok(x.editTeam(aid,null,()=>true)&&!x.getTeamById(aid)&&x.settings.venues.every((_,vi)=>!x.getCard('9:00',vi)&&!x.waitingArea[vi].includes(aid)),'confirmed deletion removes only own references');
+  ok(x.getTeamById(bid)!==null&&x.waitingArea[0].includes(bid),'deletion preserves other team');
+  x.placeCard('9:00',0,'special:break');
+  const beforeMove=JSON.stringify(x.state);
+  ok(x.moveMultipleToWaiting(['9:00'],0)===false&&JSON.stringify(x.state)===beforeMove,'special cannot be removed by batch waiting move');
+  const storedBefore=e.store.get('tt-system-state');
+  const card={dataset:{source:'waiting',venue:'0',teamId:bid},classList:{add(){}}};
+  const drop={preventDefault(){},currentTarget:{dataset:{time:'9:00',venue:'0'},classList:{remove(){}}}};
+  e.tt.onCardClick({ctrlKey:true,currentTarget:card,preventDefault(){},stopPropagation(){}});
+  e.tt.onCardDragStart({currentTarget:card,dataTransfer:{setData(){}}});
+  e.tt.onCellDrop(drop);
+  ok(e.tt.getSelection().waitingIds.includes(bid)&&JSON.stringify(x.state)===beforeMove&&e.store.get('tt-system-state')===storedBefore,'rejected UI drop keeps selection and storage');
+  e.fail(true);
+  ok(x.saveToStorage()===false&&x.saveStatus==='unsaved','persistent unsaved status');
+  e.fail(false);
+  ok(x.saveToStorage()===true&&x.saveStatus==='saved','retry succeeds');
+  const savedState=JSON.stringify(x.state);
+  x.removeCard('9:00',0);
+  ok(x.loadFromStorage()&&JSON.stringify(x.state)===savedState,'explicit restore saved state');
+  const corrupt=setup();corrupt.store.set('tt-system-state','{invalid');
+  ok(!corrupt.d.loadFromStorage()&&corrupt.d.saveStatus==='restore-error','restore failure status');
+  ok(!corrupt.d.saveToStorage()&&corrupt.store.get('tt-system-state')==='{invalid','corrupt storage cannot be silently overwritten');
+
+  if (nativeBytes) {
+    // Hard-coded actual bytes, not pre-decoded Japanese strings.
+    const utf = new Bytes([0xef,0xbb,0xbf,0x6e,0x61,0x6d,0x65,0x0a,0xe3,0x81,0x82]).buffer;
+    const sjis = new Bytes([0x6e,0x61,0x6d,0x65,0x0a,0x82,0xa0]).buffer;
+    const u=setup(), v=setup();
+    await u.io.importDatabaseCSV(utf);
+    await v.io.importDatabaseCSV(sjis);
+    ok(u.d.teams[0].name==='あ'&&v.d.teams[0].name==='あ','native UTF-8 BOM and Shift-JIS byte imports');
+    const beforeBad=JSON.stringify(v.d.state);
+    await rejects(()=>v.io.importDatabaseCSV(new Bytes([0x6e,0x61,0x6d,0x65,0x0a,0x82]).buffer),'malformed encoding rejected');
+    ok(JSON.stringify(v.d.state)===beforeBad,'malformed byte rollback');
+  } else log('SKIP: native byte decoding (runtime has no TextDecoder)');
   return count;
 }
 module.exports=run;
