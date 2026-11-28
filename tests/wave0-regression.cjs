@@ -163,6 +163,33 @@ async function run({load,Papa,encode,Decoder,Bytes,nativeBytes=true,log=()=>{}})
   ok(!corrupt.d.loadFromStorage()&&corrupt.d.saveStatus==='restore-error','restore failure status');
   ok(!corrupt.d.saveToStorage()&&corrupt.store.get('tt-system-state')==='{invalid','corrupt storage cannot be silently overwritten');
 
+  const m=setup(), md=m.d;
+  md.loadDatabase([{name:'A',sub:'参加',parade:'参加'},{name:'B'},{name:'C'}]);
+  const [ma,mb,mc]=md.teams.map(t=>t.id);
+  md.restoreBackup({...md.state,timetable:{'9:00':{0:ma,2:ma},'9:06':{0:mb},'9:11':{1:ma},'9:16':{0:'special:break'},'9:21':{}},waitingArea:{}});
+  ok(md.getTeamById(ma).intervals['1>2']===0&&md.getTeamById(ma).intervals['2>3']===11,'chronological intervals and simultaneous appearances');
+  ok(md.getThresholdViolations().some(v=>v.teamId===ma&&v['1>2']&&v['2>3']),'interval warnings preserved');
+  const event=(dataset)=>({ctrlKey:true,currentTarget:{dataset,classList:{add(){}}},preventDefault(){},stopPropagation(){},dataTransfer:{setData(){}}});
+  const first=event({source:'tt',venue:'0',time:'9:00',teamId:ma}), second=event({source:'tt',venue:'0',time:'9:06',teamId:mb});
+  m.tt.onCardClick(first);m.tt.onCardClick(second);m.tt.onCardDragStart(first);
+  m.tt.onCellDrop({preventDefault(){},currentTarget:{dataset:{time:'9:06',venue:'0'},classList:{remove(){}}}});
+  ok(md.getCard('9:06',0)===ma&&md.getCard('9:11',0)===mb&&m.tt.getSelection().cells.map(c=>c.time).join(',')==='9:06,9:11','irregular slot multi-move preserves offset and updates selection');
+  const unselected=event({source:'waiting',venue:'0',teamId:mc});
+  m.tt.onCardDragStart(unselected);
+  m.tt.onCellDrop({preventDefault(){},currentTarget:{dataset:{time:'9:16',venue:'0'},classList:{remove(){}}}});
+  ok(m.tt.getSelection().cells.map(c=>c.time).join(',')==='9:06,9:11'&&md.getCard('9:16',0)==='special:break','unselected rejected drag preserves existing selection');
+  ok(md.moveMultipleToWaiting(['9:06','9:11'],0)===true&&md.waitingArea[0].includes(ma)&&md.waitingArea[0].includes(mb),'valid multiple return to waiting');
+  ok(md.moveMultipleFromWaiting([ma,mb],['9:00','9:06'],0)===true&&md.getCard('9:00',0)===ma&&md.getCard('9:06',0)===mb,'valid multiple waiting placement');
+  ok(md.moveSpecial('9:16',0,'9:21',0)===true&&md.getCard('9:21',0)==='special:break','special move retains content');
+  md.saveToStorage();const stable=JSON.stringify(md.state), persisted=m.store.get('tt-system-state');
+  await rejects(()=>md.updateSettings({...md.settings,venues:['Main','Main','Parade']}),'duplicate venue settings');
+  ok(JSON.stringify(md.state)===stable&&m.store.get('tt-system-state')===persisted,'invalid settings rollback');
+  m.fail(true);
+  await rejects(()=>md.updateSettings({...md.settings,thresholds:{'1>2':0,'2>3':0}}),'settings save failure');
+  ok(JSON.stringify(md.state)===stable&&m.store.get('tt-system-state')===persisted,'settings persistence rollback');
+  m.fail(false);
+  ok(md.updateSettings({...md.settings,thresholds:{'1>2':0,'2>3':0}})&&md.settings.thresholds['1>2']===0,'zero warning threshold retained');
+
   if (nativeBytes) {
     // Hard-coded actual bytes, not pre-decoded Japanese strings.
     const utf = new Bytes([0xef,0xbb,0xbf,0x6e,0x61,0x6d,0x65,0x0a,0xe3,0x81,0x82]).buffer;
