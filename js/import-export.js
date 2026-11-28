@@ -38,22 +38,26 @@ TT.ImportExport = (function () {
   // --- Database CSV Import ---
   async function importDatabaseCSV(file, preview, persist = false) {
     const text = await readFileAsText(file);
-    const results = Papa.parse(text, {header:true, skipEmptyLines:'greedy'});
-    if (results.errors.some(e => e.code !== 'UndetectableDelimiter') ||
-        Object.keys(results.meta.renamedHeaders || {}).length)
+    // Parse positional rows so Papa Parse version-specific duplicate-header behavior
+    // cannot overwrite the participation column with the later venue-time column.
+    const results = Papa.parse(text, {header:false, skipEmptyLines:'greedy'});
+    if (results.errors.some(e => e.code !== 'UndetectableDelimiter'))
       throw new Error('Invalid database CSV structure');
-    const fields = results.meta.fields || [];
-    const rawHeader = Papa.parse(text, {header:false, delimiter:results.meta.delimiter, skipEmptyLines:'greedy', preview:1}).data[0] || [];
-    // The legacy export has two サブ columns: participation before 人数 and a venue time after it.
-    // Papa Parse renames the second one; only the former is imported as participation.
-    const duplicateHeaders = rawHeader.filter((h,i) => rawHeader.indexOf(h) !== i);
+    const [rawHeader, ...rawRows] = results.data;
+    if (!rawHeader || !rawRows.length) throw new Error('Database is empty');
+    const fields = rawHeader.map(h => h.trim());
+    const duplicateHeaders = fields.filter((h,i) => fields.indexOf(h) !== i);
     const legacySub = duplicateHeaders.length === 1 && duplicateHeaders[0] === 'サブ' &&
-      rawHeader.indexOf('サブ') < rawHeader.indexOf('人数') &&
-      rawHeader.lastIndexOf('サブ') > rawHeader.indexOf('人数');
-    if ((duplicateHeaders.length && !legacySub) || rawHeader.filter(f => f === 'チーム名' || f === 'name').length !== 1 ||
-        new Set(fields).size !== fields.length || !fields.some(f => f === 'チーム名' || f === 'name'))
+      fields.indexOf('人数') >= 0 && fields.indexOf('サブ') < fields.indexOf('人数') &&
+      fields.lastIndexOf('サブ') > fields.indexOf('人数');
+    if ((duplicateHeaders.length && !legacySub) ||
+        fields.filter(f => f === 'チーム名' || f === 'name').length !== 1)
       throw new Error('Missing or duplicate database header');
-    return {...Data.loadDatabase(results.data, preview, persist), fields};
+    const rows = rawRows.map(raw => {
+      if (raw.length !== fields.length) throw new Error('Invalid database CSV structure');
+      return Object.fromEntries(fields.flatMap((field,i) => fields.indexOf(field) === i ? [[field,raw[i]]] : []));
+    });
+    return {...Data.loadDatabase(rows, preview, persist), fields};
   }
 
   // --- Timetable CSV Import ---
