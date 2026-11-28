@@ -31,8 +31,8 @@ TT.Settings = (function () {
     document.getElementById('set-venue-2').value = s.venues[2] || '';
 
     // \u95be\u5024
-    document.getElementById('set-threshold-12').value = s.thresholds['1>2'] || 60;
-    document.getElementById('set-threshold-23').value = s.thresholds['2>3'] || 60;
+    document.getElementById('set-threshold-12').value = s.thresholds['1>2'] ?? 60;
+    document.getElementById('set-threshold-23').value = s.thresholds['2>3'] ?? 60;
 
     // \u30bf\u30b0\u8868\u793a
     document.getElementById('set-tag-block').checked = s.tagVisibility.block;
@@ -51,26 +51,24 @@ TT.Settings = (function () {
   }
 
   function saveSettings() {
-    const s = Data.settings;
-
-    s.venues[0] = document.getElementById('set-venue-0').value.trim() || '\u30e1\u30a4\u30f3';
-    s.venues[1] = document.getElementById('set-venue-1').value.trim() || '\u30b5\u30d6';
-    s.venues[2] = document.getElementById('set-venue-2').value.trim() || '\u30d1\u30ec';
-
-    s.thresholds['1>2'] = parseInt(document.getElementById('set-threshold-12').value, 10) || 60;
-    s.thresholds['2>3'] = parseInt(document.getElementById('set-threshold-23').value, 10) || 60;
-
-    s.tagVisibility.block = document.getElementById('set-tag-block').checked;
-    s.tagVisibility.region = document.getElementById('set-tag-region').checked;
-    s.tagVisibility.members = document.getElementById('set-tag-members').checked;
-    s.tagVisibility.judging = document.getElementById('set-tag-judging').checked;
-    s.tagVisibility.parade = document.getElementById('set-tag-parade').checked;
-    s.tagVisibility.note = document.getElementById('set-tag-note').checked;
-    s.tagVisibility.remarks = document.getElementById('set-tag-remarks').checked;
-
-    Data.saveToStorage();
-    closeModal();
-    Data.emit('settings-changed');
+    const s = JSON.parse(JSON.stringify(Data.settings));
+    try {
+      s.venues[0] = document.getElementById('set-venue-0').value.trim() || 'メイン';
+      s.venues[1] = document.getElementById('set-venue-1').value.trim() || 'サブ';
+      s.venues[2] = document.getElementById('set-venue-2').value.trim() || 'パレ';
+      for (const [key, id] of [['1>2','set-threshold-12'], ['2>3','set-threshold-23']]) {
+        const raw = document.getElementById(id).value.trim();
+        const n = raw === '' ? 60 : Number(raw);
+        if (!Number.isSafeInteger(n) || n < 0) throw new Error('警告閾値は0以上の整数で指定してください。');
+        s.thresholds[key] = n;
+      }
+      for (const key of ['block','region','members','judging','parade','note','remarks'])
+        s.tagVisibility[key] = document.getElementById('set-tag-'+key).checked;
+      Data.updateSettings(s);
+      closeModal();
+    } catch (error) {
+      Data.emit('operation-error', '設定を保存できません：'+error.message);
+    }
   }
 
   return { init, openModal };
