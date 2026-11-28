@@ -1,0 +1,1999 @@
+{
+  "schemaVersion": 1,
+  "settings": {
+    "venues": [
+      "メイン",
+      "サブ",
+      "パレード"
+    ],
+    "slotDuration": 5,
+    "startTime": "9:00",
+    "endTime": "21:00",
+    "thresholds": {
+      "1>2": 60,
+      "2>3": 60
+    },
+    "tagVisibility": {
+      "block": true,
+      "region": true,
+      "members": true,
+      "judging": false,
+      "parade": false,
+      "note": true,
+      "remarks": false
+    }
+  },
+  "teams": [
+    {
+      "name": "合成チーム001・長い名称の表示確認",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "不参加",
+      "memberCount": 20,
+      "note": "移動時間要確認",
+      "remarks": "合成備考",
+      "id": "team_1",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム002",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 21,
+      "note": "",
+      "remarks": "",
+      "id": "team_2",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム003",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 22,
+      "note": "",
+      "remarks": "",
+      "id": "team_3",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム004",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 23,
+      "note": "",
+      "remarks": "",
+      "id": "team_4",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム005",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 24,
+      "note": "",
+      "remarks": "",
+      "id": "team_5",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム006",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 25,
+      "note": "",
+      "remarks": "",
+      "id": "team_6",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム007",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 26,
+      "note": "",
+      "remarks": "",
+      "id": "team_7",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム008",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 27,
+      "note": "",
+      "remarks": "",
+      "id": "team_8",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム009",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 28,
+      "note": "",
+      "remarks": "",
+      "id": "team_9",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム010",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 29,
+      "note": "",
+      "remarks": "",
+      "id": "team_10",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム011",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 30,
+      "note": "",
+      "remarks": "",
+      "id": "team_11",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム012",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 31,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_12",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム013",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 32,
+      "note": "",
+      "remarks": "",
+      "id": "team_13",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム014",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 33,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_14",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム015",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 34,
+      "note": "",
+      "remarks": "",
+      "id": "team_15",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム016",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 35,
+      "note": "",
+      "remarks": "",
+      "id": "team_16",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム017",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 36,
+      "note": "",
+      "remarks": "",
+      "id": "team_17",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム018・長い名称の表示確認",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 37,
+      "note": "",
+      "remarks": "",
+      "id": "team_18",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム019",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 38,
+      "note": "",
+      "remarks": "",
+      "id": "team_19",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム020",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 39,
+      "note": "",
+      "remarks": "",
+      "id": "team_20",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム021",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 40,
+      "note": "",
+      "remarks": "",
+      "id": "team_21",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム022",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 41,
+      "note": "",
+      "remarks": "",
+      "id": "team_22",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム023",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 42,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_23",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム024",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 43,
+      "note": "",
+      "remarks": "",
+      "id": "team_24",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム025",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 44,
+      "note": "",
+      "remarks": "",
+      "id": "team_25",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム026",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 45,
+      "note": "",
+      "remarks": "",
+      "id": "team_26",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム027",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 46,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_27",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム028",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 47,
+      "note": "",
+      "remarks": "",
+      "id": "team_28",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム029",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 48,
+      "note": "",
+      "remarks": "",
+      "id": "team_29",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム030",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 49,
+      "note": "",
+      "remarks": "",
+      "id": "team_30",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム031",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 50,
+      "note": "",
+      "remarks": "",
+      "id": "team_31",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム032",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 51,
+      "note": "",
+      "remarks": "",
+      "id": "team_32",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム033",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 52,
+      "note": "",
+      "remarks": "",
+      "id": "team_33",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム034",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 53,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_34",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム035・長い名称の表示確認",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 54,
+      "note": "",
+      "remarks": "",
+      "id": "team_35",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム036",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 55,
+      "note": "",
+      "remarks": "",
+      "id": "team_36",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム037",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 56,
+      "note": "",
+      "remarks": "",
+      "id": "team_37",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム038",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 57,
+      "note": "",
+      "remarks": "",
+      "id": "team_38",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム039",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 58,
+      "note": "",
+      "remarks": "",
+      "id": "team_39",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム040",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 59,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_40",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム041",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "不参加",
+      "memberCount": 60,
+      "note": "",
+      "remarks": "",
+      "id": "team_41",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム042",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 61,
+      "note": "",
+      "remarks": "",
+      "id": "team_42",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム043",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 62,
+      "note": "",
+      "remarks": "",
+      "id": "team_43",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム044",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 63,
+      "note": "",
+      "remarks": "",
+      "id": "team_44",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム045",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 64,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_45",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム046",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 65,
+      "note": "",
+      "remarks": "",
+      "id": "team_46",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム047",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 66,
+      "note": "",
+      "remarks": "",
+      "id": "team_47",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム048",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 67,
+      "note": "",
+      "remarks": "",
+      "id": "team_48",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム049",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 68,
+      "note": "",
+      "remarks": "",
+      "id": "team_49",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム050",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 69,
+      "note": "",
+      "remarks": "",
+      "id": "team_50",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム051",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 70,
+      "note": "",
+      "remarks": "",
+      "id": "team_51",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム052・長い名称の表示確認",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 71,
+      "note": "",
+      "remarks": "",
+      "id": "team_52",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム053",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 72,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_53",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム054",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 73,
+      "note": "",
+      "remarks": "",
+      "id": "team_54",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム055",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 74,
+      "note": "",
+      "remarks": "",
+      "id": "team_55",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム056",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 75,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_56",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム057",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 76,
+      "note": "",
+      "remarks": "",
+      "id": "team_57",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム058",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 77,
+      "note": "",
+      "remarks": "",
+      "id": "team_58",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム059",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 78,
+      "note": "",
+      "remarks": "",
+      "id": "team_59",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム060",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 79,
+      "note": "",
+      "remarks": "",
+      "id": "team_60",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム061",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 20,
+      "note": "",
+      "remarks": "",
+      "id": "team_61",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム062",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 21,
+      "note": "",
+      "remarks": "",
+      "id": "team_62",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム063",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 22,
+      "note": "",
+      "remarks": "",
+      "id": "team_63",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム064",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 23,
+      "note": "",
+      "remarks": "",
+      "id": "team_64",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム065",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 24,
+      "note": "",
+      "remarks": "",
+      "id": "team_65",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム066",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 25,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_66",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム067",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 26,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_67",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム068",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 27,
+      "note": "",
+      "remarks": "",
+      "id": "team_68",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム069・長い名称の表示確認",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 28,
+      "note": "",
+      "remarks": "",
+      "id": "team_69",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム070",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 29,
+      "note": "",
+      "remarks": "",
+      "id": "team_70",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム071",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 30,
+      "note": "",
+      "remarks": "",
+      "id": "team_71",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム072",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 31,
+      "note": "",
+      "remarks": "",
+      "id": "team_72",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム073",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 32,
+      "note": "",
+      "remarks": "",
+      "id": "team_73",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム074",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 33,
+      "note": "",
+      "remarks": "",
+      "id": "team_74",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム075",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 34,
+      "note": "",
+      "remarks": "",
+      "id": "team_75",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム076",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 35,
+      "note": "",
+      "remarks": "",
+      "id": "team_76",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム077",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 36,
+      "note": "",
+      "remarks": "",
+      "id": "team_77",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム078",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 37,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_78",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム079",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 38,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_79",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム080",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 39,
+      "note": "",
+      "remarks": "",
+      "id": "team_80",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム081",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "不参加",
+      "memberCount": 40,
+      "note": "",
+      "remarks": "",
+      "id": "team_81",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム082",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 41,
+      "note": "",
+      "remarks": "",
+      "id": "team_82",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム083",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 42,
+      "note": "",
+      "remarks": "",
+      "id": "team_83",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム084",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 43,
+      "note": "",
+      "remarks": "",
+      "id": "team_84",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム085",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 44,
+      "note": "",
+      "remarks": "",
+      "id": "team_85",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム086・長い名称の表示確認",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 45,
+      "note": "",
+      "remarks": "",
+      "id": "team_86",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム087",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 46,
+      "note": "",
+      "remarks": "",
+      "id": "team_87",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム088",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 47,
+      "note": "",
+      "remarks": "",
+      "id": "team_88",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム089",
+      "block": "A",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 48,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_89",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム090",
+      "block": "B",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 49,
+      "note": "",
+      "remarks": "",
+      "id": "team_90",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム091",
+      "block": "C",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "不参加",
+      "sub": "参加",
+      "memberCount": 50,
+      "note": "",
+      "remarks": "",
+      "id": "team_91",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム092",
+      "block": "D",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 51,
+      "note": "",
+      "remarks": "合成備考",
+      "id": "team_92",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム093",
+      "block": "A",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 52,
+      "note": "",
+      "remarks": "",
+      "id": "team_93",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム094",
+      "block": "B",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 53,
+      "note": "",
+      "remarks": "",
+      "id": "team_94",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム095",
+      "block": "C",
+      "region": "地域5",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 54,
+      "note": "",
+      "remarks": "",
+      "id": "team_95",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム096",
+      "block": "D",
+      "region": "地域6",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 55,
+      "note": "",
+      "remarks": "",
+      "id": "team_96",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム097",
+      "block": "A",
+      "region": "地域1",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "不参加",
+      "memberCount": 56,
+      "note": "",
+      "remarks": "",
+      "id": "team_97",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム098",
+      "block": "B",
+      "region": "地域2",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 57,
+      "note": "",
+      "remarks": "",
+      "id": "team_98",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム099",
+      "block": "C",
+      "region": "地域3",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 58,
+      "note": "",
+      "remarks": "",
+      "id": "team_99",
+      "slots": {},
+      "intervals": {}
+    },
+    {
+      "name": "合成チーム100",
+      "block": "D",
+      "region": "地域4",
+      "mainJudging": "対象",
+      "parade": "参加",
+      "sub": "参加",
+      "memberCount": 59,
+      "note": "移動時間要確認",
+      "remarks": "",
+      "id": "team_100",
+      "slots": {},
+      "intervals": {}
+    }
+  ],
+  "timetable": {
+    "9:00": {
+      "0": "team_999999"
+    },
+    "9:05": {
+      "0": "team_2"
+    },
+    "9:10": {
+      "0": "team_3"
+    },
+    "9:15": {
+      "0": "team_4"
+    },
+    "9:20": {
+      "0": "team_5"
+    },
+    "9:25": {
+      "0": "team_6"
+    },
+    "9:30": {
+      "0": "team_7"
+    },
+    "9:35": {
+      "0": "team_8"
+    },
+    "9:40": {
+      "0": "team_9"
+    },
+    "9:45": {
+      "0": "team_10"
+    },
+    "9:50": {
+      "0": "team_11"
+    },
+    "9:55": {
+      "0": "team_12"
+    },
+    "10:00": {
+      "0": "team_13"
+    },
+    "10:05": {
+      "0": "team_14"
+    },
+    "10:10": {
+      "0": "team_15"
+    },
+    "10:15": {
+      "0": "team_16"
+    },
+    "10:20": {
+      "0": "team_17"
+    },
+    "10:25": {
+      "0": "team_18"
+    },
+    "10:30": {
+      "0": "team_19"
+    },
+    "10:35": {
+      "0": "team_20"
+    },
+    "10:40": {
+      "0": "team_21"
+    },
+    "10:45": {
+      "0": "team_22",
+      "1": "team_2"
+    },
+    "10:50": {
+      "0": "team_23",
+      "1": "team_3"
+    },
+    "10:55": {
+      "0": "team_24",
+      "1": "team_4"
+    },
+    "11:00": {
+      "0": "team_25",
+      "1": "team_5"
+    },
+    "11:05": {
+      "0": "team_26",
+      "1": "team_6"
+    },
+    "11:10": {
+      "0": "team_27",
+      "1": "team_7"
+    },
+    "11:15": {
+      "0": "team_28",
+      "1": "team_8"
+    },
+    "11:20": {
+      "0": "team_29"
+    },
+    "11:25": {
+      "0": "team_30",
+      "1": "team_10"
+    },
+    "11:30": {
+      "0": "team_31",
+      "1": "team_11"
+    },
+    "11:35": {
+      "0": "team_32",
+      "1": "team_12"
+    },
+    "11:40": {
+      "0": "team_33",
+      "1": "team_13"
+    },
+    "11:45": {
+      "0": "team_34",
+      "1": "team_14"
+    },
+    "11:50": {
+      "0": "team_35",
+      "1": "team_15"
+    },
+    "11:55": {
+      "0": "team_36",
+      "1": "team_16"
+    },
+    "12:00": {
+      "0": "team_37"
+    },
+    "12:05": {
+      "0": "team_38",
+      "1": "team_18"
+    },
+    "12:10": {
+      "0": "team_39",
+      "1": "team_19"
+    },
+    "12:15": {
+      "0": "team_40",
+      "1": "team_20"
+    },
+    "12:20": {
+      "0": "team_41",
+      "1": "team_21"
+    },
+    "12:25": {
+      "0": "team_42",
+      "1": "team_22",
+      "2": "team_2"
+    },
+    "12:30": {
+      "0": "team_43",
+      "1": "team_23",
+      "2": "team_3"
+    },
+    "12:35": {
+      "0": "team_44",
+      "1": "team_24",
+      "2": "team_4"
+    },
+    "12:40": {
+      "0": "team_45",
+      "2": "team_5"
+    },
+    "12:45": {
+      "0": "team_46",
+      "1": "team_26",
+      "2": "team_6"
+    },
+    "12:50": {
+      "0": "team_47",
+      "1": "team_27",
+      "2": "team_7"
+    },
+    "12:55": {
+      "0": "team_48",
+      "1": "team_28",
+      "2": "team_8"
+    },
+    "13:00": {
+      "0": "team_49",
+      "1": "team_29",
+      "2": "team_9"
+    },
+    "13:05": {
+      "0": "team_50",
+      "1": "team_30",
+      "2": "team_10"
+    },
+    "13:10": {
+      "0": "team_51",
+      "1": "team_31"
+    },
+    "13:15": {
+      "0": "team_52",
+      "1": "team_32",
+      "2": "team_12"
+    },
+    "13:20": {
+      "0": "team_53",
+      "2": "team_13"
+    },
+    "13:25": {
+      "0": "team_54",
+      "1": "team_34",
+      "2": "team_14"
+    },
+    "13:30": {
+      "0": "team_55",
+      "1": "team_35",
+      "2": "team_15"
+    },
+    "13:35": {
+      "0": "team_56",
+      "1": "team_36",
+      "2": "team_16"
+    },
+    "13:40": {
+      "0": "team_57",
+      "1": "team_37",
+      "2": "team_17"
+    },
+    "13:45": {
+      "0": "team_58",
+      "1": "team_38",
+      "2": "team_18"
+    },
+    "13:50": {
+      "0": "team_59",
+      "1": "team_39",
+      "2": "team_19"
+    },
+    "13:55": {
+      "0": "team_60",
+      "1": "team_40",
+      "2": "team_20"
+    },
+    "14:00": {
+      "0": "team_61"
+    },
+    "14:05": {
+      "0": "team_62",
+      "1": "team_42",
+      "2": "team_22"
+    },
+    "14:10": {
+      "0": "team_63",
+      "1": "team_43",
+      "2": "team_23"
+    },
+    "14:15": {
+      "0": "team_64",
+      "1": "team_44",
+      "2": "team_24"
+    },
+    "14:20": {
+      "0": "team_65",
+      "1": "team_45",
+      "2": "team_25"
+    },
+    "14:25": {
+      "0": "team_66",
+      "1": "team_46",
+      "2": "team_26"
+    },
+    "14:30": {
+      "0": "team_67",
+      "1": "team_47",
+      "2": "team_27"
+    },
+    "14:35": {
+      "0": "team_68",
+      "1": "team_48",
+      "2": "team_28"
+    },
+    "14:40": {
+      "0": "team_69",
+      "2": "team_29"
+    },
+    "14:45": {
+      "0": "team_70",
+      "1": "team_50",
+      "2": "team_30"
+    },
+    "14:50": {
+      "0": "team_71",
+      "1": "team_51"
+    },
+    "14:55": {
+      "0": "team_72",
+      "1": "team_52",
+      "2": "team_32"
+    },
+    "15:00": {
+      "0": "team_73",
+      "1": "team_53",
+      "2": "team_33"
+    },
+    "15:05": {
+      "0": "team_74",
+      "1": "team_54",
+      "2": "team_34"
+    },
+    "15:10": {
+      "0": "team_75",
+      "1": "team_55",
+      "2": "team_35"
+    },
+    "15:15": {
+      "0": "team_76",
+      "1": "team_56",
+      "2": "team_36"
+    },
+    "15:20": {
+      "0": "team_77",
+      "2": "team_37"
+    },
+    "15:25": {
+      "0": "team_78",
+      "1": "team_58",
+      "2": "team_38"
+    },
+    "15:30": {
+      "0": "team_79",
+      "1": "team_59",
+      "2": "team_39"
+    },
+    "15:35": {
+      "0": "team_80",
+      "1": "team_60",
+      "2": "team_40"
+    },
+    "15:40": {
+      "0": "team_81",
+      "1": "team_61"
+    },
+    "15:45": {
+      "0": "team_82",
+      "1": "team_62",
+      "2": "team_42"
+    },
+    "15:50": {
+      "0": "team_83",
+      "1": "team_63",
+      "2": "team_43"
+    },
+    "15:55": {
+      "0": "team_84",
+      "1": "team_64",
+      "2": "team_44"
+    },
+    "16:00": {
+      "0": "team_85",
+      "2": "team_45"
+    },
+    "16:05": {
+      "0": "team_86",
+      "1": "team_66",
+      "2": "team_46"
+    },
+    "16:10": {
+      "0": "team_87",
+      "1": "team_67",
+      "2": "team_47"
+    },
+    "16:15": {
+      "0": "team_88",
+      "1": "team_68",
+      "2": "team_48"
+    },
+    "16:20": {
+      "0": "team_89",
+      "1": "team_69",
+      "2": "team_49"
+    },
+    "16:25": {
+      "0": "team_90",
+      "1": "team_70",
+      "2": "team_50"
+    },
+    "16:30": {
+      "0": "team_91",
+      "1": "team_71"
+    },
+    "16:35": {
+      "0": "team_92",
+      "1": "team_72",
+      "2": "team_52"
+    },
+    "16:40": {
+      "0": "team_93",
+      "2": "team_53"
+    },
+    "16:45": {
+      "0": "team_94",
+      "1": "team_74",
+      "2": "team_54"
+    },
+    "16:50": {
+      "0": "team_95",
+      "1": "team_75",
+      "2": "team_55"
+    },
+    "16:55": {
+      "0": "team_96",
+      "1": "team_76",
+      "2": "team_56"
+    },
+    "17:00": {
+      "1": "team_77",
+      "2": "team_57"
+    },
+    "17:05": {
+      "1": "team_78",
+      "2": "team_58"
+    },
+    "17:10": {
+      "1": "team_79",
+      "2": "team_59"
+    },
+    "17:15": {
+      "1": "team_80",
+      "2": "team_60"
+    },
+    "17:20": {
+      "0": "special:休憩"
+    },
+    "17:25": {
+      "1": "team_82",
+      "2": "team_62"
+    },
+    "17:30": {
+      "1": "team_83",
+      "2": "team_63"
+    },
+    "17:35": {
+      "1": "team_84",
+      "2": "team_64"
+    },
+    "17:40": {
+      "1": "team_85",
+      "2": "team_65"
+    },
+    "17:45": {
+      "1": "team_86",
+      "2": "team_66"
+    },
+    "17:50": {
+      "1": "team_87",
+      "2": "team_67"
+    },
+    "17:55": {
+      "1": "team_88",
+      "2": "team_68"
+    },
+    "18:00": {
+      "2": "team_69"
+    },
+    "18:05": {
+      "1": "team_90",
+      "2": "team_70"
+    },
+    "18:10": {
+      "1": "team_91"
+    },
+    "18:15": {
+      "1": "team_92",
+      "2": "team_72"
+    },
+    "18:20": {
+      "1": "team_93",
+      "2": "team_73"
+    },
+    "18:25": {
+      "1": "team_94",
+      "2": "team_74"
+    },
+    "18:30": {
+      "1": "team_95",
+      "2": "team_75"
+    },
+    "18:35": {
+      "1": "team_96",
+      "2": "team_76"
+    },
+    "18:40": {
+      "2": "team_77"
+    },
+    "18:45": {
+      "2": "team_78"
+    },
+    "18:50": {
+      "1": "special:休憩",
+      "2": "team_79"
+    },
+    "18:55": {
+      "2": "team_80"
+    },
+    "19:00": {},
+    "19:05": {
+      "2": "team_82"
+    },
+    "19:10": {
+      "2": "team_83"
+    },
+    "19:15": {
+      "2": "team_84"
+    },
+    "19:20": {
+      "2": "team_85"
+    },
+    "19:25": {
+      "2": "team_86"
+    },
+    "19:30": {
+      "2": "team_87"
+    },
+    "19:35": {
+      "2": "team_88"
+    },
+    "19:40": {
+      "2": "team_89"
+    },
+    "19:45": {
+      "2": "team_90"
+    },
+    "19:50": {},
+    "19:55": {
+      "2": "team_92"
+    },
+    "20:00": {
+      "2": "team_93"
+    },
+    "20:05": {
+      "2": "team_94"
+    },
+    "20:10": {
+      "2": "team_95"
+    },
+    "20:15": {
+      "2": "team_96"
+    },
+    "20:20": {},
+    "20:25": {},
+    "20:30": {
+      "2": "special:休憩"
+    },
+    "20:35": {},
+    "20:40": {},
+    "20:45": {},
+    "20:50": {},
+    "20:55": {},
+    "21:00": {}
+  },
+  "waitingArea": {
+    "0": [
+      "team_97",
+      "team_98",
+      "team_99",
+      "team_100"
+    ],
+    "1": [
+      "team_98",
+      "team_99",
+      "team_100"
+    ],
+    "2": [
+      "team_97",
+      "team_98",
+      "team_99",
+      "team_100"
+    ]
+  },
+  "_teamIdCounter": 100
+}
