@@ -1,0 +1,23 @@
+name: TT v2 production release
+on:
+  pull_request:
+    branches: [main]
+    paths: ['app/**','v2/**','tt.html','tt-legacy.html','index.html','manual.html','.github/workflows/tt-v2-release.yml']
+permissions:
+  contents: read
+jobs:
+  release-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx --no-install playwright-core install --with-deps chromium
+      - run: node tests/browser/suite-release.mjs

@@ -1,0 +1,2 @@
+# Browser regression
+From v2: `npm ci`, `npx --no-install playwright-core install --with-deps chromium` (Linux), `npm run build`, `npm run test:browser`. See [CI details](../../../docs/v2/browser-ci.md). All fixtures synthetic. Individual suites can be run with node after build. CI uses Playwright's pinned browser, not an arbitrary system executable.
