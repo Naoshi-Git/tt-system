@@ -275,14 +275,17 @@
       line-height: 20px;
     }
 
-    /* テーブル */
+    /* テーブル：内容幅を優先し、必要な場合のみ表内で横スクロール */
     .table-wrap {
+      width: fit-content;
+      max-width: 100%;
       overflow-x: auto;
       margin: 10px 0 14px;
       border: 1px solid var(--tt-border);
     }
     table.data-table {
-      width: 100%;
+      width: max-content;
+      table-layout: auto;
       border-collapse: collapse;
       font-size: 13px;
       line-height: 1.55;
@@ -295,20 +298,27 @@
       padding: 7px 10px;
       text-align: left;
       vertical-align: top;
+      white-space: normal;
+    }
+    /* 短いセルは一行のまま、長文のみ上限（28rem）で折り返す */
+    .table-cell-content {
+      display: block;
+      width: max-content;
+      max-width: 28rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     table.data-table th:last-child,
     table.data-table td:last-child { border-right: 0; }
-    table.data-table tr:last-child td { border-bottom: 0; }
+    table.data-table tbody tr:last-child > * { border-bottom: 0; }
     table.data-table thead th {
       background: var(--tt-header);
       border-bottom: 1px solid var(--tt-border);
       font-weight: 700;
-      white-space: nowrap;
     }
     table.data-table tbody th {
       background: var(--tt-surface);
       font-weight: 600;
-      white-space: nowrap;
     }
 
     /* 用語・フロー */
@@ -730,6 +740,10 @@
       .layout { display: block; padding: 0; }
       section { break-inside: auto; }
       figure, .callout, .op-card, .table-wrap { break-inside: avoid; }
+      /* 印刷時は用紙内に収め、横スクロールによる切れを防ぐ */
+      .table-wrap { width: 100%; overflow: visible; }
+      table.data-table { width: 100%; }
+      .table-cell-content { width: auto; max-width: none; }
     }
   </style>
 </head>
@@ -799,38 +813,38 @@
         </p>
 
         <h3>このガイドで使う主な用語</h3>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="主な用語（横スクロール可能）">
           <table class="data-table">
             <thead>
               <tr>
-                <th>用語</th>
-                <th>意味</th>
+                <th><span class="table-cell-content">用語</span></th>
+                <th><span class="table-cell-content">意味</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>TT（タイムテーブル）</th>
-                <td>3会場それぞれの時刻枠にチームや休憩などを並べた進行表です。</td>
+                <th><span class="table-cell-content">TT（タイムテーブル）</span></th>
+                <td><span class="table-cell-content">3会場それぞれの時刻枠にチームや休憩などを並べた進行表です。</span></td>
               </tr>
               <tr>
-                <th>DB（チームデータベース）</th>
-                <td>全チームの属性（ブロック、地域、人数、配慮項目など）と出演時刻を一覧表示する表です。</td>
+                <th><span class="table-cell-content">DB（チームデータベース）</span></th>
+                <td><span class="table-cell-content">全チームの属性（ブロック、地域、人数、配慮項目など）と出演時刻を一覧表示する表です。</span></td>
               </tr>
               <tr>
-                <th>待機（会場別待機）</th>
-                <td>その会場への出演資格があるものの、まだ時刻枠に配置されていないチームの一覧です。</td>
+                <th><span class="table-cell-content">待機（会場別待機）</span></th>
+                <td><span class="table-cell-content">その会場への出演資格があるものの、まだ時刻枠に配置されていないチームの一覧です。</span></td>
               </tr>
               <tr>
-                <th>JSON</th>
-                <td>TT-System の全イベント・設定・配置・特殊枠の保護状態を丸ごと保存できるデータ形式です。</td>
+                <th><span class="table-cell-content">JSON</span></th>
+                <td><span class="table-cell-content">TT-System の全イベント・設定・配置・特殊枠の保護状態を丸ごと保存できるデータ形式です。</span></td>
               </tr>
               <tr>
-                <th>revision（リビジョン）</th>
-                <td>データ変更や版確定などの保存が成功するたびに進む内部の更新番号です。版の連番とは異なります。</td>
+                <th><span class="table-cell-content">revision（リビジョン）</span></th>
+                <td><span class="table-cell-content">データ変更や版確定などの保存が成功するたびに進む内部の更新番号です。版の連番とは異なります。</span></td>
               </tr>
               <tr>
-                <th>版ID（UUID）・SHA-256</th>
-                <td>名前付き版ごとに発行される固有IDと、データ内容から算出される照合用ハッシュ値です。</td>
+                <th><span class="table-cell-content">版ID（UUID）・SHA-256</span></th>
+                <td><span class="table-cell-content">名前付き版ごとに発行される固有IDと、データ内容から算出される照合用ハッシュ値です。</span></td>
               </tr>
             </tbody>
           </table>
@@ -1300,25 +1314,25 @@
           TT-System v2 には、普段の退避に使う<strong>通常バックアップ</strong>と、共有・提出の節目を作る<strong>名前付き版</strong>の2種類の JSON 書き出しがあります。
         </p>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="JSONバックアップと名前付き版の比較（横スクロール可能）">
           <table class="data-table">
             <thead>
               <tr>
-                <th>種類</th>
-                <th>用途</th>
-                <th>版番号・履歴</th>
+                <th><span class="table-cell-content">種類</span></th>
+                <th><span class="table-cell-content">用途</span></th>
+                <th><span class="table-cell-content">版番号・履歴</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>JSON バックアップ<br>（通常バックアップ）</th>
-                <td>作業途中のこまめな退避や個人用バックアップ</td>
-                <td>版の連番は進まず、履歴も増えません。保存済みの最新内容を書き出します。</td>
+                <th><span class="table-cell-content">JSON バックアップ （通常バックアップ）</span></th>
+                <td><span class="table-cell-content">作業途中のこまめな退避や個人用バックアップ</span></td>
+                <td><span class="table-cell-content">版の連番は進まず、履歴も増えません。保存済みの最新内容を書き出します。</span></td>
               </tr>
               <tr>
-                <th>名前付き版</th>
-                <td>関係者への共有、確認依頼、確定版の記録</td>
-                <td>連番（001, 002…）・版ID（UUID）・親版・日時（ファイル内はUTC、履歴表示はJST）・件数・編集者・SHA-256 を記録します。</td>
+                <th><span class="table-cell-content">名前付き版</span></th>
+                <td><span class="table-cell-content">関係者への共有、確認依頼、確定版の記録</span></td>
+                <td><span class="table-cell-content">連番（001, 002…）・版ID（UUID）・親版・日時（ファイル内はUTC、履歴表示はJST）・件数・編集者・SHA-256 を記録します。</span></td>
               </tr>
             </tbody>
           </table>
@@ -1412,30 +1426,30 @@
           TT-System v2 では、用途に応じて3種類の資料をプレビューし、ブラウザの印刷機能から PDF として保存できます。
         </p>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="PDF資料の種類（横スクロール可能）">
           <table class="data-table">
             <thead>
               <tr>
-                <th>レポート種類</th>
-                <th>用紙・構成</th>
-                <th>掲載内容と配布範囲</th>
+                <th><span class="table-cell-content">レポート種類</span></th>
+                <th><span class="table-cell-content">用紙・構成</span></th>
+                <th><span class="table-cell-content">掲載内容と配布範囲</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>会場別公開タイムテーブル</th>
-                <td>A4縦</td>
-                <td>時刻・3会場の配置・特殊枠のみ。内部項目は非表示（<strong>公開用</strong>）。</td>
+                <th><span class="table-cell-content">会場別公開タイムテーブル</span></th>
+                <td><span class="table-cell-content">A4縦</span></td>
+                <td><span class="table-cell-content">時刻・3会場の配置・特殊枠のみ。内部項目は非表示（<strong>公開用</strong>）。</span></td>
               </tr>
               <tr>
-                <th>チーム別公開タイムテーブル</th>
-                <td>A4縦</td>
-                <td>1会場でも配置済みのチームの会場別時刻（未配置会場は「調整中」、不参加は「—」）。<strong>全会場が未配置のチームは掲載されません</strong>（<strong>公開用</strong>）。</td>
+                <th><span class="table-cell-content">チーム別公開タイムテーブル</span></th>
+                <td><span class="table-cell-content">A4縦</span></td>
+                <td><span class="table-cell-content">1会場でも配置済みのチームの会場別時刻（未配置会場は「調整中」、不参加は「—」）。<strong>全会場が未配置のチームは掲載されません</strong>（<strong>公開用</strong>）。</span></td>
               </tr>
               <tr>
-                <th>運営用タイムテーブル・配置検証資料</th>
-                <td>A4縦＋A4縦＋A4横<br>（3部連結）</td>
-                <td>会場別・チーム別に加え、出演間隔・警告・未配置・配慮事項・備考などを含む詳細一覧。必要に応じて「編集者・変更メモ等も表示」も選択可能。<strong>運営限定・外部配布禁止。</strong></td>
+                <th><span class="table-cell-content">運営用タイムテーブル・配置検証資料</span></th>
+                <td><span class="table-cell-content">A4縦＋A4縦＋A4横 （3部連結）</span></td>
+                <td><span class="table-cell-content">会場別・チーム別に加え、出演間隔・警告・未配置・配慮事項・備考などを含む詳細一覧。必要に応じて「編集者・変更メモ等も表示」も選択可能。<strong>運営限定・外部配布禁止。</strong></span></td>
               </tr>
             </tbody>
           </table>
@@ -1543,45 +1557,45 @@
         </figure>
 
         <h3>PC版とスマホ版の機能比較</h3>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="PC版とスマホ版の機能比較（横スクロール可能）">
           <table class="data-table">
             <thead>
               <tr>
-                <th>機能</th>
-                <th>PC版（1024px以上）</th>
-                <th>スマホ版（1023px以下）</th>
+                <th><span class="table-cell-content">機能</span></th>
+                <th><span class="table-cell-content">PC版（1024px以上）</span></th>
+                <th><span class="table-cell-content">スマホ版（1023px以下）</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>TT・チーム・待機・警告の閲覧／検索・絞込</th>
-                <td>対応</td>
-                <td>対応</td>
+                <th><span class="table-cell-content">TT・チーム・待機・警告の閲覧／検索・絞込</span></th>
+                <td><span class="table-cell-content">対応</span></td>
+                <td><span class="table-cell-content">対応</span></td>
               </tr>
               <tr>
-                <th>CSV／JSON の読み込み・書き出し</th>
-                <td>対応</td>
-                <td>対応</td>
+                <th><span class="table-cell-content">CSV／JSON の読み込み・書き出し</span></th>
+                <td><span class="table-cell-content">対応</span></td>
+                <td><span class="table-cell-content">対応</span></td>
               </tr>
               <tr>
-                <th>名前付き版の作成・履歴確認・PDFプレビュー</th>
-                <td>対応</td>
-                <td>対応（※端末での保存・印刷は未検証）</td>
+                <th><span class="table-cell-content">名前付き版の作成・履歴確認・PDFプレビュー</span></th>
+                <td><span class="table-cell-content">対応</span></td>
+                <td><span class="table-cell-content">対応（※端末での保存・印刷は未検証）</span></td>
               </tr>
               <tr>
-                <th>配置・移動・交換・複数選択・特殊枠編集</th>
-                <td>対応</td>
-                <td>非対応（PCで実施）</td>
+                <th><span class="table-cell-content">配置・移動・交換・複数選択・特殊枠編集</span></th>
+                <td><span class="table-cell-content">対応</span></td>
+                <td><span class="table-cell-content">非対応（PCで実施）</span></td>
               </tr>
               <tr>
-                <th>設定変更・名称変更・チーム削除・Undo/Redo</th>
-                <td>対応</td>
-                <td>非対応（PCで実施）</td>
+                <th><span class="table-cell-content">設定変更・名称変更・チーム削除・Undo/Redo</span></th>
+                <td><span class="table-cell-content">対応</span></td>
+                <td><span class="table-cell-content">非対応（PCで実施）</span></td>
               </tr>
               <tr>
-                <th>新規イベント作成・イベント切替・クリア</th>
-                <td>対応</td>
-                <td>非対応（PCで実施）</td>
+                <th><span class="table-cell-content">新規イベント作成・イベント切替・クリア</span></th>
+                <td><span class="table-cell-content">対応</span></td>
+                <td><span class="table-cell-content">非対応（PCで実施）</span></td>
               </tr>
             </tbody>
           </table>
@@ -1609,30 +1623,30 @@
         </p>
 
         <h3>読み込み時の置換範囲と旧版への戻し方</h3>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="読み込み時の置換範囲（横スクロール可能）">
           <table class="data-table">
             <thead>
               <tr>
-                <th>読み込むファイル</th>
-                <th>置き換わる範囲</th>
-                <th>注意点</th>
+                <th><span class="table-cell-content">読み込むファイル</span></th>
+                <th><span class="table-cell-content">置き換わる範囲</span></th>
+                <th><span class="table-cell-content">注意点</span></th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th>v2 JSON</th>
-                <td><strong>ワークスペース内の全イベント</strong></td>
-                <td>複数イベント・特殊枠の保護フラグ・版情報を保持します。</td>
+                <th><span class="table-cell-content">v2 JSON</span></th>
+                <td><span class="table-cell-content"><strong>ワークスペース内の全イベント</strong></span></td>
+                <td><span class="table-cell-content">複数イベント・特殊枠の保護フラグ・版情報を保持します。</span></td>
               </tr>
               <tr>
-                <th>旧版（v1）JSON</th>
-                <td><strong>現在開いているイベントのみ</strong></td>
-                <td>他のイベントは残ります。旧JSONは上書きせず保管してください。</td>
+                <th><span class="table-cell-content">旧版（v1）JSON</span></th>
+                <td><span class="table-cell-content"><strong>現在開いているイベントのみ</strong></span></td>
+                <td><span class="table-cell-content">他のイベントは残ります。旧JSONは上書きせず保管してください。</span></td>
               </tr>
               <tr>
-                <th>DB CSV / TT CSV</th>
-                <td><strong>現在開いているイベントのみ</strong></td>
-                <td>CSV では特殊枠の保護フラグを保持できません。</td>
+                <th><span class="table-cell-content">DB CSV / TT CSV</span></th>
+                <td><span class="table-cell-content"><strong>現在開いているイベントのみ</strong></span></td>
+                <td><span class="table-cell-content">CSV では特殊枠の保護フラグを保持できません。</span></td>
               </tr>
             </tbody>
           </table>
