@@ -277,6 +277,9 @@
 
     /* テーブル：内容幅を優先し、必要な場合のみ表内で横スクロール */
     .table-wrap {
+      /* iOS/WebKitの横長要素に対する自動文字拡大を抑制する。ピンチズームは維持。 */
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       width: fit-content;
       max-width: 100%;
       overflow-x: auto;
@@ -298,6 +301,8 @@
       padding: 7px 10px;
       text-align: left;
       vertical-align: top;
+      font-size: inherit;
+      line-height: inherit;
       white-space: normal;
     }
     /* 短いセルは一行のまま、長文のみ上限（28rem）で折り返す */
@@ -305,6 +310,10 @@
       display: block;
       width: max-content;
       max-width: 28rem;
+      font-size: inherit;
+      line-height: inherit;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       white-space: normal;
       overflow-wrap: anywhere;
     }
