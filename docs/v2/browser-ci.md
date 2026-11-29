@@ -1,0 +1,7 @@
+# Issue #33 browser regression CI
+
+Run from v2: npm ci; npm run typecheck; npm test; npm run build; npm run test:legacy; npx --no-install playwright-core install --with-deps chromium; npm run test:browser.
+
+Chromium is selected by playwright-core 1.56.1, Papa Parse 5.4.1 is served from the local dependency, Node 22.16.0 and ubuntu-24.04 are selected. The two new lock entries pin the tarball URL/version; registry integrity values were not obtainable in the editing environment (DNS failure), so CI install must be checked. No external site or real data. The browser suite runner emits START/PASS/FAIL and per-suite exit summaries, limits cases to 45 s, suites to 180 s, and writes JSON and failure screenshots/traces. Temporary files are unique to each suite. The workflow uploads evidence even on failure; build artifacts are uploaded only after all tests, and preview staging is push-only on integration (no main push, no-op preserved).
+
+Existing OP and RV assertions retained; RV-13 density measures both viewports and asserts loaded counts before comparing. High-density fixture covers 80 teams and all three venues; real wheel and dragTo plus full UI placement/waiting/warnings roundtrip. Exact density thresholds remain #30 scope. RV-02 is observational as in original. RV-04, extra multi-drag collision scenarios, real iOS/Android, Firefox and WebKit remain unverified; do not count them as PASS. Local npm access was unavailable (EAI_AGAIN); inspect the PR Actions results before merge.
