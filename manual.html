@@ -1,1 +1,1689 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TT-System v2 | 使い方ガイド</title><style>*,*::before,*::after{box-sizing:border-box}body{font:15px/1.7 system-ui,sans-serif;color:#171717;background:#fff;margin:0}header,main{max-width:760px;margin:auto;padding:18px 20px}header{border-bottom:1px solid #b6b6b6}h1{font-size:24px;margin:0 0 6px}h2{font-size:18px;border-bottom:1px solid #b6b6b6}a{color:#005fcc}a:focus-visible{outline:2px solid #005fcc;outline-offset:3px}.notice{border:1px solid #b6b6b6;padding:12px;background:#f4f4f4}</style></head><body><header><h1>TT-System v2 使い方ガイド</h1><a href="./app/index.html">TT-Systemを開く</a></header><main><p class="notice">v2正式公開に伴い、詳細ガイドを改訂中です。以下は暫定のクイックガイドです。</p><h2>基本操作（PC）</h2><p>「読込」からJSON、またはDB CSV → TT CSVの順に読み込みます。待機中のチームを会場の空き枠へドラッグし、枠間や待機への移動で調整します。Ctrl / Commandで複数選択できます。出演間隔の警告を確認し、必要に応じてUndo/Redoを使ってください。</p><h2>保存・共有</h2><p>保存はブラウザ内です。定期的に「書出」からJSONを保存してください。「名前付き版・履歴」で編集者・版名・変更メモなどを指定できます。JSONには全イベントが含まれます。PDF資料は会場別・チーム別の公開資料と、内部用の運営資料から選び、印刷ダイアログでPDF保存します。運営用資料は外部に配布しないでください。</p><h2>スマートフォン</h2><p>閲覧・検索・チーム詳細・待機・警告の確認と入出力が中心です。配置編集はPCで行ってください。端末間で自動同期はされません。</p><h2>旧版からの移行</h2><p>旧版のJSONバックアップを保管してください。v2の初回起動では旧ブラウザ保存データがある場合に確認付きでコピーできます。すでにプレビューv2を使用している場合は同じブラウザ内の保存領域を使用します。</p></main></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TT-System v2 | 使い方ガイド</title>
+  <style>
+    :root {
+      --tt-bg: #ffffff;
+      --tt-surface: #f8f9fa;
+      --tt-header: #f4f4f4;
+      --tt-text: #171717;
+      --tt-muted: #525252;
+      --tt-border: #b6b6b6;
+      --tt-border-light: #e0e0e0;
+      --tt-ink: #171717;
+      --tt-focus: #005fcc;
+      --tt-warning: #8a2b00;
+      --tt-warning-bg: #fff0cf;
+      --tt-warning-border: #c96a00;
+      --tt-danger: #9b1c1c;
+      --tt-danger-bg: #fef2f2;
+      --tt-danger-border: #c81e1e;
+      --tt-block-a: #e4eeff;
+      --tt-block-b: #dcfce7;
+      --tt-block-c: #ffedd5;
+      --tt-block-d: #f3e8ff;
+      font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      color: var(--tt-text);
+      background: var(--tt-bg);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.75;
+      overflow-wrap: anywhere;
+      background: var(--tt-bg);
+      color: var(--tt-text);
+    }
+
+    a { color: var(--tt-focus); }
+
+    :focus-visible {
+      outline: 3px solid var(--tt-focus);
+      outline-offset: 2px;
+    }
+
+    .skip {
+      position: absolute;
+      left: 8px;
+      top: -120px;
+      background: #ffffff;
+      color: var(--tt-ink);
+      border: 2px solid var(--tt-focus);
+      padding: 8px 12px;
+      font-weight: 700;
+      z-index: 20;
+      text-decoration: none;
+    }
+    .skip:focus { top: 8px; }
+
+    header.top {
+      border-bottom: 2px solid var(--tt-ink);
+      background: var(--tt-header);
+    }
+    .bar {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .brand small {
+      font-weight: 400;
+      color: var(--tt-muted);
+      margin-left: 8px;
+      font-size: 12px;
+    }
+    .open {
+      display: inline-block;
+      background: var(--tt-ink);
+      color: #ffffff;
+      padding: 7px 14px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+      border: 1px solid var(--tt-ink);
+    }
+    .open:hover {
+      background: #333333;
+      text-decoration: underline;
+    }
+
+    .layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      gap: 28px;
+      padding: 20px 16px 36px;
+    }
+
+    nav.toc {
+      align-self: start;
+      position: sticky;
+      top: 12px;
+      border: 1px solid var(--tt-border);
+      background: var(--tt-bg);
+    }
+    nav.toc h2 {
+      font-size: 13px;
+      background: var(--tt-header);
+      margin: 0;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--tt-border);
+      letter-spacing: 0.02em;
+    }
+    nav.toc a {
+      display: block;
+      padding: 6px 12px;
+      color: var(--tt-text);
+      text-decoration: none;
+      border-bottom: 1px solid var(--tt-border-light);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    nav.toc a:last-child { border-bottom: 0; }
+    nav.toc a:hover {
+      background: var(--tt-header);
+      text-decoration: underline;
+    }
+    .toc-num {
+      display: inline-block;
+      min-width: 22px;
+      color: var(--tt-muted);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    main {
+      min-width: 0;
+      max-width: 880px;
+    }
+
+    h1 {
+      font-size: 26px;
+      line-height: 1.35;
+      margin: 0 0 6px;
+      letter-spacing: 0.01em;
+    }
+    .meta {
+      color: var(--tt-muted);
+      font-size: 13px;
+      margin: 0 0 18px;
+    }
+
+    section {
+      margin: 28px 0;
+      scroll-margin-top: 16px;
+    }
+    h2 {
+      font-size: 19px;
+      line-height: 1.4;
+      margin: 0 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--tt-ink);
+    }
+    h3 {
+      font-size: 15px;
+      line-height: 1.45;
+      margin: 18px 0 6px;
+      padding-left: 8px;
+      border-left: 3px solid var(--tt-ink);
+    }
+    p { margin: 8px 0 10px; }
+    ul, ol {
+      padding-left: 1.5em;
+      margin: 8px 0 12px;
+    }
+    li + li { margin-top: 5px; }
+
+    /* UIラベル・ショートカットキー */
+    .ui {
+      display: inline-block;
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 1.35;
+      background: var(--tt-header);
+      border: 1px solid var(--tt-border);
+      padding: 0 5px;
+      margin: 0 1px;
+      vertical-align: baseline;
+    }
+    kbd {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      background: #ffffff;
+      border: 1px solid var(--tt-ink);
+      border-bottom-width: 2px;
+      padding: 0 5px;
+      line-height: 1.45;
+    }
+
+    /* コールアウト（推奨・注意・禁止を明確に分離） */
+    .callout {
+      border: 1px solid var(--tt-border);
+      border-left-width: 4px;
+      padding: 10px 12px;
+      margin: 12px 0;
+      background: var(--tt-surface);
+    }
+    .callout-title {
+      display: block;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+    .callout.note { border-left-color: var(--tt-ink); }
+    .callout.warn {
+      background: var(--tt-warning-bg);
+      border-color: var(--tt-warning-border);
+      border-left-color: var(--tt-warning);
+      color: var(--tt-warning);
+    }
+    .callout.danger {
+      background: var(--tt-danger-bg);
+      border-color: var(--tt-danger-border);
+      border-left-color: var(--tt-danger);
+      color: var(--tt-danger);
+    }
+
+    /* 手順リスト */
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 14px;
+      counter-reset: step;
+    }
+    .steps > li {
+      position: relative;
+      padding: 8px 10px 8px 38px;
+      border: 1px solid var(--tt-border-light);
+      background: var(--tt-bg);
+      margin-top: 6px;
+    }
+    .steps > li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 10px;
+      top: 9px;
+      width: 20px;
+      height: 20px;
+      background: var(--tt-ink);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 20px;
+    }
+
+    /* テーブル */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 10px 0 14px;
+      border: 1px solid var(--tt-border);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.55;
+      background: var(--tt-bg);
+    }
+    table.data-table th,
+    table.data-table td {
+      border-bottom: 1px solid var(--tt-border-light);
+      border-right: 1px solid var(--tt-border-light);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.data-table th:last-child,
+    table.data-table td:last-child { border-right: 0; }
+    table.data-table tr:last-child td { border-bottom: 0; }
+    table.data-table thead th {
+      background: var(--tt-header);
+      border-bottom: 1px solid var(--tt-border);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    table.data-table tbody th {
+      background: var(--tt-surface);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* 用語・フロー */
+    .flow-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 10px 0 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--tt-border);
+      background: var(--tt-surface);
+    }
+    .flow-step {
+      background: #ffffff;
+      border: 1px solid var(--tt-ink);
+      padding: 4px 10px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .flow-arrow {
+      color: var(--tt-muted);
+      font-weight: 700;
+    }
+
+    /* 図・キャプション */
+    figure {
+      margin: 14px 0 18px;
+    }
+    figcaption {
+      color: var(--tt-muted);
+      font-size: 12px;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .badge-kind {
+      display: inline-block;
+      background: var(--tt-ink);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* 図1: PC版 高精細UI模式図 */
+    .mock-pc {
+      border: 2px solid var(--tt-ink);
+      background: #ffffff;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .mock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--tt-header);
+      border-bottom: 1px solid var(--tt-ink);
+    }
+    .mock-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mock-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .mock-btn {
+      display: inline-block;
+      background: #ffffff;
+      border: 1px solid var(--tt-border);
+      padding: 1px 6px;
+      font-size: 10.5px;
+    }
+    .mock-btn.warn {
+      background: var(--tt-warning-bg);
+      border-color: var(--tt-warning);
+      color: var(--tt-warning);
+      font-weight: 700;
+    }
+    .mock-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 8px;
+      background: #fafafa;
+      border-bottom: 1px solid var(--tt-border);
+    }
+    .mock-input {
+      display: inline-block;
+      background: #ffffff;
+      border: 1px solid var(--tt-border);
+      padding: 1px 6px;
+      color: var(--tt-muted);
+      font-size: 10.5px;
+    }
+    .mock-work {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) 10px minmax(0, 1fr);
+    }
+    .mock-left {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .mock-divider-v {
+      background: var(--tt-header);
+      border-left: 1px solid var(--tt-border);
+      border-right: 1px solid var(--tt-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--tt-muted);
+      font-size: 9px;
+      writing-mode: vertical-rl;
+    }
+    .mock-divider-h {
+      background: var(--tt-header);
+      border-top: 1px solid var(--tt-border);
+      border-bottom: 1px solid var(--tt-border);
+      text-align: center;
+      color: var(--tt-muted);
+      font-size: 9.5px;
+      padding: 1px 4px;
+    }
+    .mock-pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: var(--tt-header);
+      border-bottom: 1px solid var(--tt-border);
+      font-weight: 700;
+    }
+    .mock-pane-head span { font-weight: 400; color: var(--tt-muted); }
+    .mock-tt {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10.5px;
+    }
+    .mock-tt th, .mock-tt td {
+      border: 1px solid var(--tt-border-light);
+      padding: 3px 4px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .mock-tt thead th {
+      background: var(--tt-surface);
+      font-weight: 700;
+    }
+    .mock-tt .col-time { width: 44px; background: var(--tt-surface); font-variant-numeric: tabular-nums; font-weight: 600; }
+    .mock-card {
+      display: block;
+      text-align: left;
+      border: 1px solid #8a8a8a;
+      background: #ffffff;
+      padding: 2px 4px;
+    }
+    .mock-card strong { display: block; font-size: 10.5px; }
+    .mock-tag {
+      display: inline-block;
+      font-size: 9.5px;
+      padding: 0 3px;
+      border: 1px solid var(--tt-border);
+      margin-right: 2px;
+      background: #ffffff;
+    }
+    .mock-tag.a { background: var(--tt-block-a); border-color: #93b4f5; }
+    .mock-tag.b { background: var(--tt-block-b); border-color: #86d8a6; }
+    .mock-tag.c { background: var(--tt-block-c); border-color: #f6b97a; }
+    .mock-tag.d { background: var(--tt-block-d); border-color: #c8a2f5; }
+    .mock-tag.w { background: var(--tt-warning-bg); border-color: var(--tt-warning); color: var(--tt-warning); font-weight: 700; }
+    .mock-special {
+      display: block;
+      background: #ececec;
+      border: 1px solid #8a8a8a;
+      padding: 3px 4px;
+      font-weight: 600;
+    }
+    .mock-empty {
+      color: var(--tt-muted);
+      font-weight: 700;
+    }
+    .mock-waitgrid {
+      display: grid;
+      grid-template-columns: 44px repeat(3, minmax(0, 1fr));
+      font-size: 10.5px;
+    }
+    .mock-wait-label {
+      background: var(--tt-surface);
+      border-right: 1px solid var(--tt-border-light);
+      padding: 4px 2px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .mock-wait-label span { display: block; font-weight: 400; color: var(--tt-muted); font-size: 9.5px; }
+    .mock-wait-col {
+      border-right: 1px solid var(--tt-border-light);
+      padding: 4px;
+      min-width: 0;
+    }
+    .mock-wait-col:last-child { border-right: 0; }
+    .mock-wait-col h4 {
+      margin: 0 0 3px;
+      font-size: 10px;
+      color: var(--tt-muted);
+    }
+    .mock-db-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+    .mock-db-table th, .mock-db-table td {
+      border-bottom: 1px solid var(--tt-border-light);
+      border-right: 1px solid var(--tt-border-light);
+      padding: 3px 4px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .mock-db-table th { background: var(--tt-surface); font-weight: 700; }
+    .mock-db-table td:last-child, .mock-db-table th:last-child { border-right: 0; }
+    .mock-db-warn { color: var(--tt-warning); font-weight: 700; background: var(--tt-warning-bg); }
+    .mock-db-scrollhint {
+      padding: 4px 8px;
+      background: var(--tt-surface);
+      border-top: 1px solid var(--tt-border-light);
+      color: var(--tt-muted);
+      font-size: 10px;
+    }
+    .mock-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background: var(--tt-header);
+      border-top: 1px solid var(--tt-ink);
+      font-size: 10.5px;
+    }
+    .callout-num {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      line-height: 16px;
+      text-align: center;
+      background: var(--tt-ink);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 14px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--tt-border-light);
+      background: var(--tt-surface);
+      font-size: 12px;
+    }
+
+    /* 図2: 配置・移動4パターン */
+    .op-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .op-card {
+      border: 1px solid var(--tt-border);
+      background: #ffffff;
+      padding: 10px;
+    }
+    .op-card-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .op-card svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .op-card p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--tt-muted);
+      line-height: 1.5;
+    }
+
+    /* 図3: 版の分岐図 */
+    .svg-box {
+      border: 1px solid var(--tt-border);
+      background: #ffffff;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* 図4: スマホ版模式図 */
+    .mock-mobile-wrap {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .mock-mobile {
+      border: 2px solid var(--tt-ink);
+      background: #ffffff;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .mock-m-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--tt-ink);
+      background: var(--tt-header);
+      text-align: center;
+      font-weight: 600;
+    }
+    .mock-m-nav span {
+      padding: 6px 2px;
+      border-right: 1px solid var(--tt-border);
+    }
+    .mock-m-nav span:last-child { border-right: 0; }
+    .mock-m-nav .active {
+      background: var(--tt-ink);
+      color: #ffffff;
+    }
+
+    /* チェックリスト */
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 14px;
+    }
+    .checklist li {
+      position: relative;
+      padding: 7px 10px 7px 32px;
+      border: 1px solid var(--tt-border-light);
+      background: var(--tt-surface);
+      margin-top: 6px;
+    }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 10px;
+      top: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--tt-ink);
+    }
+
+    footer.bottom {
+      border-top: 2px solid var(--tt-ink);
+      padding-top: 14px;
+      margin-top: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 767px) {
+      .layout {
+        display: block;
+        padding: 12px 12px 28px;
+      }
+      .bar { padding: 8px 12px; }
+      nav.toc {
+        position: static;
+        margin-bottom: 18px;
+      }
+      nav.toc .links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      nav.toc a {
+        padding: 7px 8px;
+        font-size: 12.5px;
+        border-right: 1px solid var(--tt-border-light);
+      }
+      nav.toc a:nth-child(2n) { border-right: 0; }
+      h1 { font-size: 22px; }
+      h2 { font-size: 17px; }
+      section { margin: 22px 0; }
+      .mock-work { grid-template-columns: minmax(0, 1fr); }
+      .mock-divider-v { display: none; }
+      .mock-right { border-top: 2px solid var(--tt-border); }
+      .legend-grid,
+      .op-grid,
+      .mock-mobile-wrap { grid-template-columns: minmax(0, 1fr); }
+      .mock-mobile { max-width: 300px; }
+    }
+
+    @media print {
+      nav.toc, .open, .skip { display: none; }
+      .layout { display: block; padding: 0; }
+      section { break-inside: auto; }
+      figure, .callout, .op-card, .table-wrap { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#guide">本文へ移動</a>
+
+  <header class="top">
+    <div class="bar">
+      <div class="brand">TT-System v2<small>タイムテーブル編成・確認ツール</small></div>
+      <a class="open" href="./app/index.html">TT-Systemを開く</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="目次">
+      <h2>使い方ガイド / 目次</h2>
+      <div class="links">
+        <a href="#start"><span class="toc-num">01</span>はじめに</a>
+        <a href="#screen"><span class="toc-num">02</span>PCの画面構成</a>
+        <a href="#import"><span class="toc-num">03</span>データの読み込み</a>
+        <a href="#move"><span class="toc-num">04</span>配置・移動・交換</a>
+        <a href="#multi"><span class="toc-num">05</span>複数選択・特殊枠</a>
+        <a href="#settings"><span class="toc-num">06</span>警告・設定・詳細</a>
+        <a href="#events"><span class="toc-num">07</span>イベント管理・クリア</a>
+        <a href="#versions"><span class="toc-num">08</span>JSON・版管理</a>
+        <a href="#pdf"><span class="toc-num">09</span>PDF資料の作成</a>
+        <a href="#mobile"><span class="toc-num">10</span>スマホ版の使い方</a>
+        <a href="#recovery"><span class="toc-num">11</span>移行・互換・復旧</a>
+        <a href="#check"><span class="toc-num">12</span>配布前チェック</a>
+      </div>
+    </nav>
+
+    <main id="guide" tabindex="-1">
+      <h1>TT-System v2 使い方ガイド</h1>
+      <p class="meta">TT-System v2 正式公開版対応（2026-11-29 改訂）</p>
+
+      <!-- 01 はじめに -->
+      <section id="start">
+        <h2>01 はじめに</h2>
+        <p>
+          TT-System v2 は、祭りやイベントの複数会場タイムテーブルを編成・確認し、配布用のPDF資料やバックアップファイルを作成するためのツールです。
+          <strong>PC版はタイムテーブルの編集用</strong>、<strong>スマホ版（画面幅 1023px 以下）は閲覧とファイル入出力用</strong>として役割が分かれています。
+        </p>
+
+        <div class="callout warn">
+          <span class="callout-title">データの保存場所と共有方法</span>
+          <p>
+            編集中のデータは、お使いのブラウザ内（端末ローカル）に自動保存されます。<strong>クラウドへの自動同期はありません。</strong>
+            別のPCやスマホへデータを引き継ぐときは、必ず JSON ファイルを書き出して渡してください。
+          </p>
+        </div>
+
+        <p>作業の基本的な流れは次の4ステップです。</p>
+        <div class="flow-bar" role="list" aria-label="基本の作業フロー">
+          <span class="flow-step" role="listitem">1. データ読込</span>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <span class="flow-step" role="listitem">2. 配置・警告確認</span>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <span class="flow-step" role="listitem">3. JSON保存／名前付き版</span>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <span class="flow-step" role="listitem">4. PDF確認・配布</span>
+        </div>
+
+        <p>
+          旧版（v1）を利用していた方は、作業を始める前に旧版の JSON バックアップを別フォルダへ保管したうえで、
+          <a href="#recovery">11 移行・互換・復旧</a>を確認してください。
+        </p>
+
+        <h3>このガイドで使う主な用語</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>用語</th>
+                <th>意味</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>TT（タイムテーブル）</th>
+                <td>3会場それぞれの時刻枠にチームや休憩などを並べた進行表です。</td>
+              </tr>
+              <tr>
+                <th>DB（チームデータベース）</th>
+                <td>全チームの属性（ブロック、地域、人数、配慮項目など）と出演時刻を一覧表示する表です。</td>
+              </tr>
+              <tr>
+                <th>待機（会場別待機）</th>
+                <td>その会場への出演資格があるものの、まだ時刻枠に配置されていないチームの一覧です。</td>
+              </tr>
+              <tr>
+                <th>JSON</th>
+                <td>TT-System の全イベント・設定・配置・特殊枠の保護状態を丸ごと保存できるデータ形式です。</td>
+              </tr>
+              <tr>
+                <th>revision（リビジョン）</th>
+                <td>データ変更や版確定などの保存が成功するたびに進む内部の更新番号です。版の連番とは異なります。</td>
+              </tr>
+              <tr>
+                <th>版ID（UUID）・SHA-256</th>
+                <td>名前付き版ごとに発行される固有IDと、データ内容から算出される照合用ハッシュ値です。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 02 PCの画面構成 -->
+      <section id="screen">
+        <h2>02 PCの画面構成</h2>
+        <p>
+          PC版（画面幅 1024px 以上）では、左側に<strong>タイムテーブル</strong>と<strong>会場別待機</strong>、右側に<strong>チームデータベース</strong>が並びます。
+        </p>
+
+        <figure>
+          <div class="mock-pc" role="img" aria-label="PC版の画面構成模式図。上部にヘッダーとツールバー、左上に3会場タイムテーブル、左下に会場別待機、右側にチームデータベース、最下部に保存ステータスバーがある構成。">
+            <div class="mock-header">
+              <div class="mock-title-group">
+                <strong>TT-System</strong>
+                <span>サンプル祭り 2026</span>
+                <span class="mock-btn">イベント選択 ▾</span>
+              </div>
+              <div class="mock-btn-group">
+                <span class="mock-btn">新規イベント</span>
+                <span class="mock-btn">読込</span>
+                <span class="mock-btn">書出</span>
+                <span class="mock-btn">設定</span>
+                <span class="mock-btn">クリア</span>
+                <span class="mock-btn">Manual</span>
+              </div>
+            </div>
+            <div class="mock-toolbar">
+              <div class="mock-title-group">
+                <span class="mock-input">チーム名・地域・配慮項目</span>
+                <span class="mock-btn">全ブロック ▾</span>
+              </div>
+              <div class="mock-btn-group">
+                <span class="mock-btn">元に戻す</span>
+                <span class="mock-btn">やり直す</span>
+                <span class="mock-btn warn">警告 1</span>
+                <span class="mock-btn">待機を折畳</span>
+              </div>
+            </div>
+            <div class="mock-work">
+              <div class="mock-left">
+                <div class="mock-pane-head">
+                  <div><span class="callout-num">1</span>タイムテーブル · 全3会場</div>
+                  <span>2 配置</span>
+                </div>
+                <table class="mock-tt">
+                  <thead>
+                    <tr>
+                      <th class="col-time">時刻</th>
+                      <th>メイン</th>
+                      <th>サブ</th>
+                      <th>パレ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="col-time">10:00</td>
+                      <td>
+                        <span class="mock-card">
+                          <strong>合成チームA</strong>
+                          <span class="mock-tag a">A</span><span class="mock-tag">地域1</span>
+                        </span>
+                      </td>
+                      <td><span class="mock-empty">＋</span></td>
+                      <td><span class="mock-special">🔒 開会式</span></td>
+                    </tr>
+                    <tr>
+                      <td class="col-time">10:05</td>
+                      <td>
+                        <span class="mock-card">
+                          <strong>合成チームB</strong>
+                          <span class="mock-tag b">B</span><span class="mock-tag w">⚠ 1</span>
+                        </span>
+                      </td>
+                      <td><span class="mock-special">休憩</span></td>
+                      <td><span class="mock-empty">＋</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="mock-divider-h"><span class="callout-num">4</span>▲▼ 仕切り（上下ドラッグ／↑↓キーで待機の高さを調整）</div>
+                <div class="mock-waitgrid">
+                  <div class="mock-wait-label">
+                    <span class="callout-num">2</span>待機<span>3件</span>
+                  </div>
+                  <div class="mock-wait-col">
+                    <h4>メイン (1)</h4>
+                    <span class="mock-card"><strong>合成チームC</strong><span class="mock-tag c">C</span></span>
+                  </div>
+                  <div class="mock-wait-col">
+                    <h4>サブ (1)</h4>
+                    <span class="mock-card"><strong>合成チームA</strong><span class="mock-tag a">A</span></span>
+                  </div>
+                  <div class="mock-wait-col">
+                    <h4>パレ (1)</h4>
+                    <span class="mock-card"><strong>合成チームD</strong><span class="mock-tag d">D</span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="mock-divider-v" aria-hidden="true">◀▶</div>
+              <div class="mock-right">
+                <div class="mock-pane-head">
+                  <div><span class="callout-num">3</span>チームデータベース</div>
+                  <span>4 / 4件</span>
+                </div>
+                <table class="mock-db-table">
+                  <thead>
+                    <tr>
+                      <th>チーム名 ↑</th>
+                      <th>ブロック ↕</th>
+                      <th>メイン ↕</th>
+                      <th>1→2 ↕</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>合成チームA</td>
+                      <td><span class="mock-tag a">A</span></td>
+                      <td>10:00</td>
+                      <td>—</td>
+                    </tr>
+                    <tr>
+                      <td>合成チームB <span class="mock-tag w">⚠ 1</span></td>
+                      <td><span class="mock-tag b">B</span></td>
+                      <td>10:05</td>
+                      <td class="mock-db-warn">45分</td>
+                    </tr>
+                    <tr>
+                      <td>合成チームC</td>
+                      <td><span class="mock-tag c">C</span></td>
+                      <td>—</td>
+                      <td>—</td>
+                    </tr>
+                    <tr>
+                      <td>合成チームD</td>
+                      <td><span class="mock-tag d">D</span></td>
+                      <td>—</td>
+                      <td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="mock-db-scrollhint">→ 横スクロールで全14列（地域・審査・人数・各会場・2→3・TT配慮・備考）を表示</div>
+              </div>
+            </div>
+            <div class="mock-footer">
+              <div><span class="callout-num">5</span><strong>保存済み</strong></div>
+              <div>revision 12</div>
+            </div>
+          </div>
+          <div class="legend-grid">
+            <div><span class="callout-num">1</span><strong>タイムテーブル</strong>：3会場の時刻枠と配置済みカード・特殊枠を表示します。</div>
+            <div><span class="callout-num">2</span><strong>会場別待機</strong>：上の3会場と列が対応し、未配置チームが並びます。</div>
+            <div><span class="callout-num">3</span><strong>チームDB</strong>：全チームを14列で一覧表示。見出しクリックで並び替えます。</div>
+            <div><span class="callout-num">4</span><strong>仕切りハンドル</strong>：左右でTTとDBの幅、上下で待機エリアの高さを調整します。</div>
+            <div><span class="callout-num">5</span><strong>ステータスバー</strong>：現在の保存状態（保存済み等）と revision を表示します。</div>
+          </div>
+          <figcaption>
+            <span class="badge-kind">模式図</span>図1：PC版の画面構成イメージ（合成データを用いた模式図であり、実際のスクリーンショットではありません）。
+          </figcaption>
+        </figure>
+
+        <h3>TT・待機・DBの関係と画面調整</h3>
+        <ul>
+          <li><strong>同じチームが複数会場の待機に出ることがあります。</strong>上の図の「合成チームA」のように、メイン会場には配置済みでも、サブ会場が未配置ならサブの待機に表示されます。</li>
+          <li><strong>ペイン幅と待機エリアの高さ調整：</strong>中央の縦仕切り（TTとDBの境界）を左右に、待機上の横仕切りを上下にドラッグするとサイズを変えられます。キーボードで仕切りにフォーカスし、矢印キー（<kbd>←</kbd><kbd>→</kbd>／<kbd>↑</kbd><kbd>↓</kbd>）でも調整できます。</li>
+          <li><strong>待機エリアの折りたたみ：</strong>ツールバーの<span class="ui">待機を折畳</span>を押すと待機エリアを隠してTTを広く表示できます。もう一度<span class="ui">待機を展開</span>を押すと元に戻ります。</li>
+          <li><strong>チームDBの全14列：</strong>チーム名、ブロック、地域、メイン審査、パレード、サブ、人数、3会場それぞれの出演時刻、1→2、2→3、TT配慮、備考の14列です。横スクロールして確認します。</li>
+        </ul>
+      </section>
+
+      <!-- 03 データの読み込み -->
+      <section id="import">
+        <h2>03 データの読み込み</h2>
+        <p>
+          新しくタイムテーブルを組み始める場合は、<strong>Database CSV → Timetable CSV の順番</strong>で読み込みます。
+          すでに保存してあるバックアップから復元する場合は、<strong>JSON バックアップ</strong>だけを読み込みます。
+        </p>
+
+        <ol class="steps">
+          <li>
+            <strong>既存の作業データを退避する（推奨）：</strong>
+            すでにデータが入っている場合は、先に上部の<span class="ui">書出</span>から<span class="ui">JSON バックアップ</span>を保存しておきます。
+          </li>
+          <li>
+            <strong>チーム情報を読み込む：</strong>
+            上部の<span class="ui">読込</span>を押し、<span class="ui">① Database CSV</span>（スマホ版では<span class="ui">チーム DB CSV</span>）からCSVファイルを選択します。PC版は枠内へのドラッグ＆ドロップにも対応しています。
+          </li>
+          <li>
+            <strong>変更内容を確認して確定する：</strong>
+            追加・保持・情報変更される件数や注意事項が表示されます。PC版は確認ダイアログで「OK」を押し、スマホ版は画面内の<span class="ui">確認して読み込む</span>を押します。
+          </li>
+          <li>
+            <strong>タイムテーブル枠と配置を読み込む：</strong>
+            続けて<span class="ui">② Timetable CSV</span>（スマホ版では<span class="ui">タイムテーブル CSV</span>）を選択し、同じように変更内容を確認して確定します。
+          </li>
+          <li>
+            <strong>読み込み結果を確認する：</strong>
+            上部のイベント名、チーム数、3会場の配置、待機件数、<span class="ui">警告</span>の件数、PC版では下部の<span class="ui">保存済み</span>表示、スマホ版では保存中・未保存・保存エラーの表示が残っていないことも確認します。
+          </li>
+        </ol>
+
+        <div class="callout note">
+          <span class="callout-title">テンプレートと文字コード</span>
+          <p>
+            CSVを作成するときは、<span class="ui">書出</span>にある<span class="ui">Database テンプレート</span>・<span class="ui">TT テンプレート</span>（スマホ版は<span class="ui">DB CSV テンプレート</span>・<span class="ui">TT CSV テンプレート</span>）を元にしてください。
+            読み込みは UTF-8 と Shift_JIS の両方に対応しています（書き出しは Excel で文字化けしにくい BOM 付き UTF-8 です）。
+          </p>
+        </div>
+
+        <div class="callout warn">
+          <span class="callout-title">読み込みが拒否される場合と、既存データの保護</span>
+          <p>
+            形式不正や必須項目不足のファイルは読み込みが拒否され、<strong>現在の保存済み状態がそのまま維持されます。</strong>エラーメッセージを確認し、元ファイルを修正してから再選択してください。また、次の2点に注意してください。
+          </p>
+          <ul>
+            <li><strong>DB CSV の再読み込み：</strong>すでに登録されているチーム名を省略した DB CSV は誤削除防止のため拒否されます。不要なチームはチーム詳細から明示的に削除してください。</li>
+            <li><strong>TT CSV と特殊枠：</strong>DBに存在しない名前が TT CSV にある場合、「DB未一致の特殊枠」として読み込まれます。また、すでに<strong>保護</strong>されている特殊枠を上書き・削除しようとする TT CSV は拒否されます。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 04 配置・移動・交換 -->
+      <section id="move">
+        <h2>04 配置・移動・交換・やり直し</h2>
+        <p>
+          PC版では、カードをドラッグ＆ドロップするか、クリックで移動先を指定してタイムテーブルを編成します。
+          <strong>移動や交換は必ず同じ会場内でのみ行えます。</strong>
+        </p>
+
+        <figure>
+          <div class="op-grid">
+            <div class="op-card">
+              <div class="op-card-title">① 空き枠へ配置（待機 → TT枠）</div>
+              <svg viewBox="0 0 320 92" role="img" aria-label="待機にあるチームCを同じ会場の空き枠へドラッグして配置する図">
+                <rect x="6" y="14" width="110" height="64" fill="#f8f9fa" stroke="#b6b6b6"/>
+                <text x="14" y="30" font-size="10" fill="#525252" font-weight="700">待機（メイン）</text>
+                <rect x="14" y="38" width="94" height="28" fill="#e4eeff" stroke="#171717"/>
+                <text x="22" y="56" font-size="11" fill="#171717" font-weight="700">チームC</text>
+                <path d="M124 48 L184 48" stroke="#005fcc" stroke-width="2.5" marker-end="url(#arr1)"/>
+                <text x="130" y="40" font-size="10" fill="#005fcc" font-weight="700">ドラッグ</text>
+                <rect x="196" y="14" width="118" height="64" fill="#ffffff" stroke="#b6b6b6"/>
+                <text x="204" y="30" font-size="10" fill="#525252" font-weight="700">メイン 10:10</text>
+                <rect x="204" y="38" width="102" height="28" fill="#ffffff" stroke="#b6b6b6" stroke-dasharray="4 2"/>
+                <text x="249" y="56" font-size="12" fill="#525252" font-weight="700">＋</text>
+                <defs><marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#005fcc"/></marker></defs>
+              </svg>
+              <p>待機カードが空き枠に入り、待機一覧から消えます。</p>
+            </div>
+
+            <div class="op-card">
+              <div class="op-card-title">② 枠どうしの交換（TT枠 ↔ TT枠）</div>
+              <svg viewBox="0 0 320 92" role="img" aria-label="配置済みのチームAとチームBをドラッグして枠を交換する図">
+                <rect x="6" y="14" width="110" height="64" fill="#ffffff" stroke="#b6b6b6"/>
+                <text x="14" y="30" font-size="10" fill="#525252" font-weight="700">メイン 10:00</text>
+                <rect x="14" y="38" width="94" height="28" fill="#e4eeff" stroke="#171717"/>
+                <text x="22" y="56" font-size="11" fill="#171717" font-weight="700">チームA</text>
+                <path d="M126 42 L184 42" stroke="#005fcc" stroke-width="2" marker-end="url(#arr2)"/>
+                <path d="M186 58 L128 58" stroke="#525252" stroke-width="2" marker-end="url(#arr2g)"/>
+                <text x="144" y="35" font-size="10" fill="#005fcc" font-weight="700">交換</text>
+                <rect x="196" y="14" width="118" height="64" fill="#ffffff" stroke="#b6b6b6"/>
+                <text x="204" y="30" font-size="10" fill="#525252" font-weight="700">メイン 10:05</text>
+                <rect x="204" y="38" width="102" height="28" fill="#dcfce7" stroke="#171717"/>
+                <text x="212" y="56" font-size="11" fill="#171717" font-weight="700">チームB</text>
+                <defs>
+                  <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#005fcc"/></marker>
+                  <marker id="arr2g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#525252"/></marker>
+                </defs>
+              </svg>
+              <p>配置済みカード同士（または保護なしの特殊枠）を入れ替えます。</p>
+            </div>
+
+            <div class="op-card">
+              <div class="op-card-title">③ 占有枠への配置（待機 → チーム枠）</div>
+              <svg viewBox="0 0 320 92" role="img" aria-label="待機のチームCを配置済みチームAの枠に置くとチームAが待機へ戻る図">
+                <rect x="6" y="14" width="110" height="64" fill="#f8f9fa" stroke="#b6b6b6"/>
+                <text x="14" y="30" font-size="10" fill="#525252" font-weight="700">待機（メイン）</text>
+                <rect x="14" y="38" width="94" height="28" fill="#ffedd5" stroke="#171717"/>
+                <text x="22" y="56" font-size="11" fill="#171717" font-weight="700">チームC</text>
+                <path d="M124 42 L184 42" stroke="#005fcc" stroke-width="2" marker-end="url(#arr3)"/>
+                <path d="M186 60 L128 60" stroke="#8a2b00" stroke-width="2" stroke-dasharray="3 2" marker-end="url(#arr3w)"/>
+                <text x="156" y="78" text-anchor="middle" font-size="9" fill="#8a2b00" font-weight="700">元チームは待機へ</text>
+                <rect x="196" y="14" width="118" height="64" fill="#ffffff" stroke="#b6b6b6"/>
+                <text x="204" y="30" font-size="10" fill="#525252" font-weight="700">メイン 10:00</text>
+                <rect x="204" y="38" width="102" height="28" fill="#e4eeff" stroke="#171717"/>
+                <text x="212" y="56" font-size="11" fill="#171717" font-weight="700">チームA</text>
+                <defs>
+                  <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#005fcc"/></marker>
+                  <marker id="arr3w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8a2b00"/></marker>
+                </defs>
+              </svg>
+              <p>待機カードが枠に入り、元のチームは待機へ戻ります（特殊枠へは不可）。</p>
+            </div>
+
+            <div class="op-card">
+              <div class="op-card-title">④ 待機へ戻す（TT枠 → 待機）</div>
+              <svg viewBox="0 0 320 92" role="img" aria-label="配置済みのチームAを同じ会場の待機エリアへドラッグして戻す図">
+                <rect x="6" y="14" width="110" height="64" fill="#ffffff" stroke="#b6b6b6"/>
+                <text x="14" y="30" font-size="10" fill="#525252" font-weight="700">メイン 10:00</text>
+                <rect x="14" y="38" width="94" height="28" fill="#e4eeff" stroke="#171717"/>
+                <text x="22" y="56" font-size="11" fill="#171717" font-weight="700">チームA</text>
+                <path d="M124 48 L184 48" stroke="#005fcc" stroke-width="2.5" marker-end="url(#arr4)"/>
+                <text x="136" y="40" font-size="10" fill="#005fcc" font-weight="700">戻す</text>
+                <rect x="196" y="14" width="118" height="64" fill="#f8f9fa" stroke="#b6b6b6"/>
+                <text x="204" y="30" font-size="10" fill="#525252" font-weight="700">待機（メイン）</text>
+                <rect x="204" y="38" width="102" height="28" fill="#ffffff" stroke="#b6b6b6" stroke-dasharray="4 2"/>
+                <text x="218" y="56" font-size="10.5" fill="#525252">ここへドロップ</text>
+                <defs><marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#005fcc"/></marker></defs>
+              </svg>
+              <p>配置済みチームを待機へ戻し、元の枠を空き枠にします（特殊枠は不可）。</p>
+            </div>
+          </div>
+          <figcaption>
+            <span class="badge-kind">概念図</span>図2：同じ会場内での配置・交換・押し出し・待機戻しの4パターン。
+          </figcaption>
+        </figure>
+
+        <h3>ドラッグを使わない「クリック移動」の手順</h3>
+        <p>トラックパッドや長距離の移動でドラッグしにくいときは、クリックだけで移動できます。</p>
+        <ol class="steps">
+          <li>
+            <strong>チームカードを動かす場合：</strong>
+            動かしたいチームカードをクリックして選択し、画面下に現れるバーの<span class="ui">移動先を選択</span>を押します。
+            続けて、同じ会場の移動先TT枠（空き枠の<span class="ui">＋</span>または他カード）をクリックするか、待機エリアの見出し横に出る<span class="ui">ここへ戻す</span>を押します。
+          </li>
+          <li>
+            <strong>保護されていない特殊枠を動かす場合：</strong>
+            特殊枠をクリックすると「特殊枠」ダイアログが開きます。ダイアログ内の<span class="ui">移動先を選択</span>を押してから、同じ会場の移動先TT枠をクリックします。
+          </li>
+        </ol>
+
+        <h3>拒否される操作と確認ダイアログ</h3>
+        <ul>
+          <li><strong>拒否される操作：</strong>異なる会場への直接移動、時間枠の範囲外への移動、保護された特殊枠（🔒）の移動や上書き、特殊枠の待機戻し、待機カードによる特殊枠の上書きは実行できません。</li>
+          <li><strong>警告が発生・変化する場合の確認：</strong>移動によって出演間隔の警告が新しく発生したり、既存の警告の内容が変わったりするときは、確認ダイアログが表示されます。内容を読んで「OK」を押すと配置を反映し、「キャンセル」で取り消せます。</li>
+        </ul>
+
+        <h3>元に戻す・やり直す（Undo / Redo）</h3>
+        <p>
+          ツールバーの<span class="ui">元に戻す</span>・<span class="ui">やり直す</span>で操作履歴を最大50手までたどれます。ページの再読み込み後は操作履歴を引き継ぎません。
+          入力欄やダイアログが開いていないときは、キーボードショートカットも使えます。
+        </p>
+        <ul>
+          <li>元に戻す：<kbd>Ctrl</kbd>+<kbd>Z</kbd>（Macは <kbd>Command</kbd>+<kbd>Z</kbd>）</li>
+          <li>やり直す：<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> または <kbd>Ctrl</kbd>+<kbd>Y</kbd>（Macは <kbd>Command</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> または <kbd>Command</kbd>+<kbd>Y</kbd>）</li>
+        </ul>
+      </section>
+
+      <!-- 05 複数選択・特殊枠 -->
+      <section id="multi">
+        <h2>05 複数選択と特殊枠</h2>
+
+        <h3>複数カードをまとめて移動する</h3>
+        <ol class="steps">
+          <li>
+            <kbd>Ctrl</kbd>（Macは <kbd>Command</kbd>）を押しながら、同じ会場のカードを順番にクリックします。
+            選択されたカードは青い枠で強調され、画面下に選択件数バーが表示されます。
+          </li>
+          <li>
+            選択を1件だけ外したいときは、もう一度 <kbd>Ctrl</kbd>／<kbd>Command</kbd> を押しながらクリックします。
+            全解除するときは下部バーの<span class="ui">解除</span>を押すか、<kbd>Esc</kbd> キーを押します。
+          </li>
+          <li>
+            選択したカードのいずれかを、同じ会場の移動先へドラッグします（下部バーの<span class="ui">移動先を選択</span>からクリック移動も可能です）。
+          </li>
+        </ol>
+
+        <div class="callout note">
+          <span class="callout-title">複数移動時の配置ルールと混在時の動き</span>
+          <ul>
+            <li><strong>配置済みカード同士：</strong>ドラッグしたカードを基準に、元の相対的な枠間隔を保ったまま移動します。</li>
+            <li><strong>待機カード同士：</strong>選択した順番どおりに、ドロップ先の枠から連続する枠へまとめて配置されます。</li>
+            <li><strong>混在選択しようとした場合：</strong>異なる会場のカード、配置済みと待機、または特殊枠とチームを混ぜて選択しようとすると、後からクリックした1件だけの選択に切り替わります。</li>
+            <li><strong>移動先が拒否される条件：</strong>移動先の枠が足りない場合、または選択外（他チーム・特殊枠）の占有枠とぶつかる場合は移動できません。配置済みチームをまとめて待機へ戻すことは可能です。</li>
+          </ul>
+        </div>
+
+        <h3>休憩・開会式などの「特殊枠」</h3>
+        <ol class="steps">
+          <li>
+            <strong>作成する：</strong>空き枠の<span class="ui">＋</span>をクリック（または空き枠を右クリック）すると「特殊枠」ダイアログが開きます。
+            <span class="ui">名称</span>を入力し、誤操作を防ぎたい場合は<span class="ui">保護</span>にチェックを入れて<span class="ui">保存</span>を押します。
+          </li>
+          <li>
+            <strong>編集・削除する：</strong>既存の特殊枠をクリックすると編集ダイアログが開きます。名称や保護の有無を変更して<span class="ui">保存</span>、または<span class="ui">削除</span>（確認ダイアログあり）を実行します。
+          </li>
+        </ol>
+        <p>
+          保護を有効にした特殊枠には、PC版で「🔒」、スマホ版で「（固定）」と表示されます。
+          <strong>保護中は移動・上書き・削除ができません。</strong>動かしたり消したりしたいときは、一度ダイアログで<span class="ui">保護</span>のチェックを外して保存してから操作してください。
+          また、すでにチームが入っている枠を特殊枠で直接上書きすることはできません。
+        </p>
+      </section>
+
+      <!-- 06 警告・設定・詳細 -->
+      <section id="settings">
+        <h2>06 警告・設定・チーム詳細</h2>
+
+        <h3>出演間隔と警告の仕組み</h3>
+        <p>
+          各チームの出演間隔は、会場の並び順ではなく<strong>実際の出演時刻順</strong>で計算されます。
+          1回目→2回目（<span class="ui">1→2</span>）と、2回目→3回目（<span class="ui">2→3</span>）の間隔が設定値（初期値はどちらも 60 分）未満になると、警告が表示されます。
+          まだ配置されていない会場があるため計算できない間隔は「—」となり、待機一覧で確認できます。
+        </p>
+        <p>
+          ツールバーの<span class="ui">警告 N</span>を押すと警告一覧が開き、一覧内のチーム名ボタンからそのままチーム詳細へ移動できます。
+        </p>
+
+        <h3>設定の変更</h3>
+        <p>
+          上部の<span class="ui">設定</span>を開くと、次の3項目を変更できます。変更後は必ず<span class="ui">設定を保存</span>を押してください。
+        </p>
+        <ul>
+          <li><strong>会場名：</strong>会場1〜会場3の表示名（初期値は「メイン」「サブ」「パレ」）。</li>
+          <li><strong>出演間隔（分）：</strong><span class="ui">1→2</span> と <span class="ui">2→3</span> それぞれの警告閾値（分単位）。</li>
+          <li><strong>カードタグ表示：</strong>TTや待機のカードに表示する項目（初期値はブロック・地域・人数・TT配慮項目がオン、メイン審査・パレード・備考がオフ）。</li>
+        </ul>
+        <p>
+          ※開始時刻・終了時刻・枠刻み（既定は 9:00〜22:00 の5分刻み）は設定画面からは変更しません。独自の時刻行を使いたい場合は TT CSV を読み込んで枠構成を更新します。
+        </p>
+
+        <h3>検索・ブロック絞込・ソート</h3>
+        <p>
+          ツールバーの検索欄（プレースホルダ：<span class="ui">チーム名・地域・配慮項目</span>）と<span class="ui">全ブロック</span>メニューで対象チームを絞り込めます。
+          条件に合わないTTカードは薄く表示され、右側のチームDBは一致するチームだけが表示されます。チームDBの各列見出しをクリックすると昇順・降順で並び替えられます。
+        </p>
+
+        <h3>チーム詳細・名称変更・削除</h3>
+        <p>
+          チームDBのチーム名をクリックするか、TT／待機カードをダブルクリック（またはフォーカスして <kbd>Enter</kbd>）すると「チーム詳細」が開きます。
+          詳細画面では全属性・出演可能会場・警告内容の確認に加え、次の操作が行えます。
+        </p>
+        <ul>
+          <li><strong>配置カード／待機の選択：</strong>下部にある「〇〇（会場名） HH:MM を選択」「〇〇 待機を選択」ボタンを押すと、該当カードを選択状態にして閉じます。</li>
+          <li><strong>名称変更：</strong><span class="ui">名称変更</span>から新しいチーム名を入力し、確認ダイアログで確定します。</li>
+          <li><strong>チーム削除：</strong><span class="ui">チーム削除</span>を実行すると、<strong>現在のイベントにある対象チームと全出演配置が削除されます。</strong>確認ダイアログをよく読んで実行してください。</li>
+        </ul>
+      </section>
+
+      <!-- 07 イベント管理・クリア -->
+      <section id="events">
+        <h2>07 イベント管理・全データクリア</h2>
+        <p>
+          上部の<span class="ui">新規イベント</span>を押し、イベント名を入力すると新しいイベントを作成して切り替わります（既存のイベントと大文字・小文字や全角・半角の違いだけの重複名は作成できません）。
+          複数のイベントがあるPCでは、上部のイベント選択メニューから対象を切り替えられます。イベントを切り替えると Undo/Redo 履歴はリセットされます。
+        </p>
+
+        <div class="callout danger">
+          <span class="callout-title">「クリア」は現在のイベントの全データを初期化します</span>
+          <p>
+            クリアを実行すると、<strong>現在開いているイベントのチーム、配置、特殊枠（保護されたものを含む）、会場名・設定・時刻枠がすべて初期状態に戻ります。</strong>
+            他のイベントのデータは消えません。誤操作を防ぐため、必ず次の順番で実行してください。
+          </p>
+          <ol class="steps">
+            <li>上部の<span class="ui">クリア</span>を押し、ダイアログに表示されている対象イベント名を確認する。</li>
+            <li>先に<span class="ui">バックアップを保存</span>を押し、JSON ファイルが端末に保存されたことを確認する。</li>
+            <li><span class="ui">全データクリア</span>を押し、確認ダイアログで内容を確かめて「OK」を押す。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 08 JSON・版管理 -->
+      <section id="versions">
+        <h2>08 JSONバックアップと名前付き版管理</h2>
+        <p>
+          TT-System v2 には、普段の退避に使う<strong>通常バックアップ</strong>と、共有・提出の節目を作る<strong>名前付き版</strong>の2種類の JSON 書き出しがあります。
+        </p>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>種類</th>
+                <th>用途</th>
+                <th>版番号・履歴</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>JSON バックアップ<br>（通常バックアップ）</th>
+                <td>作業途中のこまめな退避や個人用バックアップ</td>
+                <td>版の連番は進まず、履歴も増えません。保存済みの最新内容を書き出します。</td>
+              </tr>
+              <tr>
+                <th>名前付き版</th>
+                <td>関係者への共有、確認依頼、確定版の記録</td>
+                <td>連番（001, 002…）・版ID（UUID）・親版・日時（ファイル内はUTC、履歴表示はJST）・件数・編集者・SHA-256 を記録します。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>名前付き版を作成する手順</h3>
+        <ol class="steps">
+          <li>
+            保存処理が完了し、エラーや未保存の表示がないことを確認し、<span class="ui">書出</span>→<span class="ui">名前付き版・履歴</span>を開きます（ここからも<span class="ui">通常バックアップ</span>を実行できます）。
+          </li>
+          <li>
+            <span class="ui">版名（必須）</span>と<span class="ui">編集者名（必須）</span>を入力し、必要に応じて<span class="ui">作業環境（任意・端末に記憶）</span>・<span class="ui">変更メモ（任意）</span>を入力します。
+            <span class="ui">状態</span>は「下書き」「確認用」「確定（自己申告）」から選びます（PDF資料のヘッダーではそれぞれ「草案」「確認中」「確定」と表示されます）。
+          </li>
+          <li>
+            <span class="ui">版をプレビュー</span>を押し、書き出しファイル名と含まれる全イベント数を確認します。
+          </li>
+          <li>
+            「全Nイベントを含むことを確認しました」にチェックを入れ、<span class="ui">版を確定して書き出す</span>を押します。
+            ダウンロード開始後、<strong>端末への保存完了はブラウザのダウンロード一覧で必ず確認してください。</strong>
+          </li>
+        </ol>
+
+        <h3>確定版の再書出・編集後の扱い・版履歴</h3>
+        <ul>
+          <li><strong>同じ版をもう一度保存する：</strong>現在のデータ内容が確定版と一致していれば、<span class="ui">確定版を再書出</span>で連番や版IDを変えずに同じ版を再ダウンロードできます。ダウンロード開始に失敗したときも、版が確定済みか確認してこのボタンから再試行します。</li>
+          <li><strong>確定版と現在の内容が異なる場合：</strong>画面に「確定後に変更あり」と表示され、<span class="ui">確定版を再書出</span>は押せなくなります。この状態でPDFを作ると「現在の内容（草案）」扱いになるため、配布前に新しい名前付き版を確定してください。操作を元に戻すなどして確定版と同じ内容になれば、再書出が可能になります。</li>
+          <li><strong>版履歴の見方：</strong><span class="ui">版履歴（N件）</span>を開くと、新しい順に連番、版ID（UUID）、親版、作成日時（JST）、チーム数・配置数・警告数、対象イベントID、編集者、作業環境・メモ（入力済みの場合）、SHA-256 を確認できます。履歴は祖先の要約記録であり、過去の各版の完全データそのものではありません（祖先の履歴は最大100件で、それより古い履歴は省略件数が表示されます）。</li>
+        </ul>
+
+        <h3>複数端末で編集したときの「分岐」と照合ハッシュ</h3>
+        <figure>
+          <div class="svg-box">
+            <svg viewBox="0 0 740 175" role="img" aria-label="親版002から端末Aと端末Bへ分岐し、同じ連番003が2つできたときにUUIDとSHA-256で区別する概念図">
+              <defs>
+                <marker id="br-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#171717"/>
+                </marker>
+              </defs>
+              <!-- 001 -->
+              <rect x="10" y="62" width="142" height="52" fill="#f4f4f4" stroke="#171717" stroke-width="1.5"/>
+              <text x="20" y="82" font-size="12" font-weight="700" fill="#171717">001 初版</text>
+              <text x="20" y="100" font-size="10.5" fill="#525252">親版：なし</text>
+              <line x1="152" y1="88" x2="188" y2="88" stroke="#171717" stroke-width="1.5" marker-end="url(#br-arr)"/>
+              <!-- 002 -->
+              <rect x="192" y="62" width="160" height="52" fill="#e4eeff" stroke="#171717" stroke-width="1.5"/>
+              <text x="202" y="82" font-size="12" font-weight="700" fill="#171717">002 一次案（共有）</text>
+              <text x="202" y="100" font-size="10.5" fill="#525252">親版：001 の UUID</text>
+              <!-- 分岐矢印 -->
+              <path d="M352 78 C390 78, 390 36, 434 36" fill="none" stroke="#171717" stroke-width="1.5" marker-end="url(#br-arr)"/>
+              <path d="M352 98 C390 98, 390 138, 434 138" fill="none" stroke="#171717" stroke-width="1.5" marker-end="url(#br-arr)"/>
+              <text x="366" y="30" font-size="10" fill="#525252">端末Aで編集</text>
+              <text x="366" y="158" font-size="10" fill="#525252">端末Bで編集</text>
+              <!-- 003 A -->
+              <rect x="438" y="10" width="290" height="54" fill="#dcfce7" stroke="#171717" stroke-width="1.5"/>
+              <text x="450" y="30" font-size="12" font-weight="700" fill="#171717">003 会場調整（端末A）</text>
+              <text x="450" y="48" font-size="10.5" fill="#171717">版ID: a1b2c3d4… ／ 親版: 002 ／ SHA-256: 9f8e…</text>
+              <!-- 003 B -->
+              <rect x="438" y="110" width="290" height="54" fill="#fff0cf" stroke="#8a2b00" stroke-width="1.5"/>
+              <text x="450" y="130" font-size="12" font-weight="700" fill="#8a2b00">003 備考追記（端末B）</text>
+              <text x="450" y="148" font-size="10.5" fill="#8a2b00">版ID: e5f60718… ／ 親版: 002 ／ SHA-256: 3c4d…</text>
+            </svg>
+          </div>
+          <figcaption>
+            <span class="badge-kind">概念図</span>図3：同じ親版から2台の端末で別々に版を作成した場合の分岐イメージ。この例では連番がどちらも「003」でも、版ID（UUID）で別版として識別できます。SHA-256はデータ内容が異なれば変わり、同じなら一致します。
+          </figcaption>
+        </figure>
+
+        <div class="callout note">
+          <span class="callout-title">分岐・読み込み・ハッシュの注意点</span>
+          <ul>
+            <li><strong>自動統合はありません：</strong>分岐した場合は、版ID（UUID）・親版・SHA-256 で内容を見分け、どちらかを正本として手動で反映してください。</li>
+            <li><strong>版付き JSON の読み込み：</strong>版情報を含む JSON を読み込むと、版の系譜が読み込んだファイルのものへ置き換わり、Undo/Redo 履歴は初期化されます。</li>
+            <li><strong>自己申告とハッシュの限界：</strong>編集者名・作業環境・確定ステータスは自己申告であり、本人認証ではありません。また、SHA-256 は全イベントのデータと選択中のイベントなどから算出する照合値です。版情報と内部の更新番号は計算対象外です。PDFやJSONファイルそのもののハッシュではなく、記載された照合値だけでファイルの無改変や本人性を保証することもできません。</li>
+          </ul>
+        </div>
+
+        <div class="callout danger">
+          <span class="callout-title">JSON ファイルの共有範囲に注意</span>
+          <p>
+            JSON（通常バックアップ・名前付き版とも）には、<strong>現在のイベントだけでなくワークスペース内の全イベントと内部情報（備考・配慮項目等）が含まれます。</strong>
+            共有先を必ず確認し、出演チームや一般向けの配布には公開用PDFを使用してください。
+          </p>
+        </div>
+      </section>
+
+      <!-- 09 PDF資料の作成 -->
+      <section id="pdf">
+        <h2>09 PDF資料の作成と配布</h2>
+        <p>
+          TT-System v2 では、用途に応じて3種類の資料をプレビューし、ブラウザの印刷機能から PDF として保存できます。
+        </p>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>レポート種類</th>
+                <th>用紙・構成</th>
+                <th>掲載内容と配布範囲</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>会場別公開タイムテーブル</th>
+                <td>A4縦</td>
+                <td>時刻・3会場の配置・特殊枠のみ。内部項目は非表示（<strong>公開用</strong>）。</td>
+              </tr>
+              <tr>
+                <th>チーム別公開タイムテーブル</th>
+                <td>A4縦</td>
+                <td>1会場でも配置済みのチームの会場別時刻（未配置会場は「調整中」、不参加は「—」）。<strong>全会場が未配置のチームは掲載されません</strong>（<strong>公開用</strong>）。</td>
+              </tr>
+              <tr>
+                <th>運営用タイムテーブル・配置検証資料</th>
+                <td>A4縦＋A4縦＋A4横<br>（3部連結）</td>
+                <td>会場別・チーム別に加え、出演間隔・警告・未配置・配慮事項・備考などを含む詳細一覧。必要に応じて「編集者・変更メモ等も表示」も選択可能。<strong>運営限定・外部配布禁止。</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>PDFを作成する手順</h3>
+        <ol class="steps">
+          <li>
+            保存処理が完了し、エラーや未保存の表示がないことを確認します（未保存・保存エラー中は<span class="ui">PDF資料</span>ボタンが押せません）。配布版を作る場合は、先に名前付き版を確定しておきます。
+          </li>
+          <li>
+            <span class="ui">書出</span>→<span class="ui">PDF資料</span>を開き、<span class="ui">レポート種類</span>から用途を選びます。
+          </li>
+          <li>
+            プレビューに表示されたイベント名、時刻、特殊枠、配置、版表示（第○○版／草案）を確認します。公開用で未確定・未配置・警告がある場合は、上部に注意表示が出ます。
+          </li>
+          <li>
+            公開用レポートの場合は、「プレビューの名称・特殊枠・配置状況を確認し、公開してよい内容であることを確認した」にチェックを入れ、<span class="ui">印刷 / PDFとして保存</span>を押します。
+          </li>
+          <li>
+            ブラウザの印刷ダイアログで送信先を「PDFに保存」にし、画面に表示された<strong>推奨ファイル名</strong>、用紙向き、背景のグラフィック（色分け表示）、ページ欠けがないかを確認して保存します。保存後は必ずPDFファイル自体を開いて目視確認してください。
+          </li>
+        </ol>
+
+        <div class="callout warn">
+          <span class="callout-title">スナップショット仕様・照合・未検証環境について</span>
+          <ul>
+            <li><strong>スナップショットと再取得：</strong>PDF資料は開いた時点の現在イベントのスナップショットです。背後でデータを変更した場合は、上部の<span class="ui">再取得</span>を押すか開き直してください。</li>
+            <li><strong>JSONとの照合：</strong>PDFヘッダーに記載された「版ID」「照合」（短縮表示の公開用では先頭8桁／12桁、運営用詳細では全文）を、JSONの版履歴と突き合わせて同じ版のデータを元に作られた資料かを照合できます。PDFファイル自体の完全性を保証するものではありません。</li>
+            <li><strong>印刷・保存の環境依存：</strong>PDF保存の挙動はブラウザやOSに依存します。<strong>Safari（WebKit）、Firefox、iOS/Android実機でのファイル保存・PDF印刷は未検証であり動作保証対象外です。</strong>正式な配布用PDFはPC版 Chromium 系ブラウザ（Chrome / Edge 等）での作成・確認を推奨します。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 10 スマホ版 -->
+      <section id="mobile">
+        <h2>10 スマホ版の使い方</h2>
+        <p>
+          画面幅が <strong>1023px 以下</strong>になると、閲覧とファイル入出力に特化したスマホ版UIへ自動で切り替わります。
+        </p>
+
+        <figure>
+          <div class="mock-mobile-wrap">
+            <div class="mock-mobile" role="img" aria-label="スマホ版の画面構成模式図。上部にイベント名と読込・書出ボタン、検索とブロック絞込、中央に3会場タイムテーブル、下部にTT・チーム・待機・警告の4タブがある構成。">
+              <div class="mock-header">
+                <div><strong>TT-System</strong> <span style="color:#525252">サンプル祭り</span></div>
+                <div class="mock-btn-group">
+                  <span class="mock-btn">読込</span>
+                  <span class="mock-btn">書出</span>
+                </div>
+              </div>
+              <div class="mock-toolbar" style="gap:4px">
+                <span class="mock-input" style="flex:1">チーム名・地域・配慮事項</span>
+                <span class="mock-btn">全ブロック ▾</span>
+              </div>
+              <div class="mock-pane-head">
+                <div>タイムテーブル · 全3会場</div>
+                <span>2時間枠 · 4/4</span>
+              </div>
+              <table class="mock-tt">
+                <thead>
+                  <tr>
+                    <th class="col-time">時刻</th>
+                    <th>メイン</th>
+                    <th>サブ</th>
+                    <th>パレ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="col-time">10:00</td>
+                    <td><span class="mock-card"><strong>チームA</strong><span class="mock-tag a">A</span></span></td>
+                    <td>—</td>
+                    <td><span class="mock-special">開会式<br><small>（固定）</small></span></td>
+                  </tr>
+                  <tr>
+                    <td class="col-time">10:05</td>
+                    <td>·</td>
+                    <td><span class="mock-special">休憩</span></td>
+                    <td>—</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="mock-m-nav">
+                <span class="active">TT</span>
+                <span>チーム</span>
+                <span>待機</span>
+                <span>警告</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="margin-top:0">スマホ版の4タブと表示記号</h3>
+              <ul>
+                <li><strong>下部タブ切替：</strong><span class="ui">TT</span>（3会場表）、<span class="ui">チーム</span>（一覧）、<span class="ui">待機</span>（会場別未配置）、<span class="ui">警告</span>（間隔警告）を切り替えて確認します。</li>
+                <li><strong>チーム詳細：</strong>どのタブからでもチームをタップすると、時刻順の出演時刻・会場別状況・出演間隔・警告・配慮事項を確認できます。</li>
+                <li><strong>TTタブの記号：</strong>空き枠は「<code>—</code>」、検索・ブロック絞込の対象外チームは「<code>·</code>」、保護された特殊枠は「<code>（固定）</code>」付きで表示されます。</li>
+                <li><strong>ファイルの入出力：</strong>上部の<span class="ui">読込</span>からファイルを選び、画面内の「取込確認」で変更点・警告を確認してから<span class="ui">確認して読み込む</span>を押します（<span class="ui">取消</span>で適用しません）。<span class="ui">書出</span>からはJSON・CSV・テンプレート・名前付き版・PDF資料を利用できます。</li>
+              </ul>
+            </div>
+          </div>
+          <figcaption>
+            <span class="badge-kind">模式図</span>図4：スマホ版（画面幅 1023px 以下）の画面構成イメージ（合成データを用いた模式図）。
+          </figcaption>
+        </figure>
+
+        <h3>PC版とスマホ版の機能比較</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>機能</th>
+                <th>PC版（1024px以上）</th>
+                <th>スマホ版（1023px以下）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>TT・チーム・待機・警告の閲覧／検索・絞込</th>
+                <td>対応</td>
+                <td>対応</td>
+              </tr>
+              <tr>
+                <th>CSV／JSON の読み込み・書き出し</th>
+                <td>対応</td>
+                <td>対応</td>
+              </tr>
+              <tr>
+                <th>名前付き版の作成・履歴確認・PDFプレビュー</th>
+                <td>対応</td>
+                <td>対応（※端末での保存・印刷は未検証）</td>
+              </tr>
+              <tr>
+                <th>配置・移動・交換・複数選択・特殊枠編集</th>
+                <td>対応</td>
+                <td>非対応（PCで実施）</td>
+              </tr>
+              <tr>
+                <th>設定変更・名称変更・チーム削除・Undo/Redo</th>
+                <td>対応</td>
+                <td>非対応（PCで実施）</td>
+              </tr>
+              <tr>
+                <th>新規イベント作成・イベント切替・クリア</th>
+                <td>対応</td>
+                <td>非対応（PCで実施）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 11 移行・互換・復旧 -->
+      <section id="recovery">
+        <h2>11 データ移行・旧版互換・エラー復旧</h2>
+
+        <h3>旧版（v1）から v2 への移行</h3>
+        <ol class="steps">
+          <li>
+            <strong>旧版データの保全：</strong>移行前に、旧版から JSON バックアップを書き出して別フォルダに保管してください。
+          </li>
+          <li>
+            <strong>初回自動確認による移行：</strong>v2 側が空（revision 0・登録チーム0件）で同じブラウザに旧版の保存データが残っており、復旧通知が出ていない場合は、「コピーしてv2へ読み込みますか？」という確認が表示されます。「OK」を押した後、読み込み内容の確認がもう一度表示されます。内容を確認して確定すると、旧データを消さずにコピー移行します。
+          </li>
+          <li>
+            <strong>手動での移行：</strong>すでに v2 で何か編集している場合や別端末へ移す場合は、<span class="ui">読込</span>→<span class="ui">JSON バックアップ</span>から旧版の JSON ファイルを選択して読み込みます。
+          </li>
+        </ol>
+        <p>
+          ※本番環境とプレビュー v2 は同一オリジン・同一保存領域（IndexedDB）を共有します。
+        </p>
+
+        <h3>読み込み時の置換範囲と旧版への戻し方</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>読み込むファイル</th>
+                <th>置き換わる範囲</th>
+                <th>注意点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>v2 JSON</th>
+                <td><strong>ワークスペース内の全イベント</strong></td>
+                <td>複数イベント・特殊枠の保護フラグ・版情報を保持します。</td>
+              </tr>
+              <tr>
+                <th>旧版（v1）JSON</th>
+                <td><strong>現在開いているイベントのみ</strong></td>
+                <td>他のイベントは残ります。旧JSONは上書きせず保管してください。</td>
+              </tr>
+              <tr>
+                <th>DB CSV / TT CSV</th>
+                <td><strong>現在開いているイベントのみ</strong></td>
+                <td>CSV では特殊枠の保護フラグを保持できません。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>旧版（v1）へデータを戻す必要がある場合：</strong>v2 の JSON ファイルは旧版へ直接読み込めません。
+          v2 から<span class="ui">Database CSV</span>と<span class="ui">Timetable CSV</span>を書き出し、旧版へ順番に読み込んでください（このとき特殊枠の保護フラグは失われます）。
+        </p>
+
+        <h3>保存エラー・複数タブ競合・データ破損時の対応</h3>
+        <ul>
+          <li>
+            <strong>保存状態の確認：</strong>PC版では画面下部の<span class="ui">保存済み</span>を確認してください。スマホ版では保存中・未保存・保存エラーの表示が残っていないことを確認します。保存未完了の状態でタブを閉じようとすると、ブラウザによっては離脱確認が表示されます。
+          </li>
+          <li>
+            <strong>保存エラー・未保存が出た場合：</strong>PC版では<span class="ui">保存を再試行</span>（スマホ版では<span class="ui">再試行</span>）を押してください。どうしても解消できない場合は、<span class="ui">未保存変更を破棄</span>（版管理画面では<span class="ui">未確定の変更を破棄</span>、スマホ版では<span class="ui">破棄</span>）で直前の保存済み状態へ戻せます。
+          </li>
+          <li>
+            <strong>複数タブで同時編集して競合した場合：</strong>別タブの更新と競合すると<span class="ui">最新状態を再読込</span>ボタンが表示されます。押して最新の保存状態を読み直し、必要な変更をやり直してください。普段から同じブラウザで複数タブを開いて同時編集しないようにしてください。
+          </li>
+          <li>
+            <strong>自動復旧通知が出た場合：</strong>保存データの異常が検知されると、前回の正常保存状態から自動復旧した旨の通知が表示されます。直近の変更が失われている可能性があるため、内容を確認して JSON バックアップを保存してください。
+          </li>
+        </ul>
+
+        <div class="callout warn">
+          <span class="callout-title">エラー解消前にブラウザデータを削除しないでください</span>
+          <p>
+            ブラウザの履歴・サイトデータ削除、別プロファイルへの切替、端末故障に備え、作業の区切りごとに JSON ファイルをブラウザ外のフォルダへ保存しておいてください。なお、通常バックアップに書き出されるのは「保存済み」の内容であり、未保存の変更は含まれません。
+          </p>
+        </div>
+      </section>
+
+      <!-- 12 配布前チェック -->
+      <section id="check">
+        <h2>12 作業終了・配布前チェックリスト</h2>
+        <p>作業を終える前や資料を関係者へ配布する前に、次の5点を確認してください。</p>
+        <ul class="checklist">
+          <li><strong>対象イベントと配置の確認：</strong>意図したイベントが開いているか、3会場の配置・待機件数・出演間隔の警告に問題がないか確認した。</li>
+          <li><strong>保存状態の確定：</strong>PC版の<span class="ui">保存済み</span>表示、またはスマホ版で保存中・未保存・保存エラーの表示がないことを確認した。</li>
+          <li><strong>JSON の退避と版確認：</strong>JSON バックアップをブラウザ外へ保存した。共有・提出する場合は名前付き版を確定し、版IDとファイル保存完了を確認した。</li>
+          <li><strong>PDF の内容とレイアウト確認：</strong>保存した PDF を実際に開き、最新の版表示・用紙向き・色分け・ページ欠けがないか目視した。</li>
+          <li><strong>公開範囲の確認：</strong>一般・出演チーム向けには公開用PDFのみを使い、<strong>運営用PDFや全イベント入りJSONを外部へ渡していない</strong>ことを確認した。</li>
+        </ul>
+      </section>
+
+      <footer class="bottom">
+        <a class="open" href="./app/index.html">TT-Systemへ戻る</a>
+        <a href="#guide">このページの先頭へ戻る</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
